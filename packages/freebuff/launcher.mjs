@@ -23,6 +23,15 @@ export function installLauncher(stage,release) {
   fs.writeFileSync(index,replaceOnce(fs.readFileSync(index,'utf8'),"  packageName: 'freebuff',",config))
   const src=join(pkg,'launcher.js')
   let code=fs.readFileSync(src,'utf8')
+  // Direct execution preserves process.execPath for the command broker.
+  // Keep the standalone launcher's explicit loader override for older devices.
+  code=replaceOnce(code,'child = spawn(CONFIG.binaryPath, process.argv.slice(2), {',[
+    'const loader = process.env.FREEBUFF_LOADER_PATH',
+    '      const libs = process.env.FREEBUFF_LIB_DIR',
+    '      for (const key of Object.keys(process.env)) if (key.startsWith("LD_")) delete process.env[key]',
+    '      const prefix = loader ? [...(libs ? ["--library-path", libs] : []), CONFIG.binaryPath] : []',
+    '      child = spawn(loader || CONFIG.binaryPath, [...prefix, ...process.argv.slice(2)], {',
+  ].join('\n'))
   // Keep the upstream replacement transaction. A hook failure throws before
   // commit so the launcher's own rollback restores all replaced files.
   const commit='      commitReplacements(replacements)\n      installed = true'

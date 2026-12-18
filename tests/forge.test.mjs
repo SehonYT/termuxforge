@@ -131,3 +131,70 @@ test('a failed repair keeps the selection and can be retried',t=>{
   recover(base,'codex',()=>activate(base,'build-rebuilt'))
   assert.equal(state().current,'build-rebuilt')
 })
+
+import {patchGoCalls} from '../packages/antigravity/patch.mjs'
+import {nativeUpdate} from '../packages/antigravity/update.mjs'
+import {createHash} from 'node:crypto'
+
+test('Antigravity matches syscall wrappers and errno checks, ignoring lookalikes',()=>{
+  for (const nr of [283,291,424,434,435,436,437,438,439,440,441]) {
+    const b=Buffer.alloc(240)
+    Buffer.from('fe0f1af8fd831ff8fd2300d1e08706a9e28f07a9','hex').copy(b)
+    b.writeUInt32LE(0x94000000,44)
+    b.writeUInt32LE(0xa90483e1,48)
+    b.writeUInt32LE(0xf90023e2,52)
+    for (const pos of [100,120,140,160,180]) {
+      b.writeUInt32LE(0xd2800000+nr*32+(pos===120?1:0),pos)
+      b.writeUInt32LE(0x98000000-(pos+4)/4+(pos===140?1:0),pos+4)
+      b.writeUInt32LE(pos===160?0xb4000141:0xb4000142,pos+8)
+    }
+    const before=Buffer.from(b)
+    assert.deepEqual(patchGoCalls(b,[[0,180]]),[{nr,pos:100}])
+    assert.equal(b.readUInt32LE(104),0xd28004c2)
+    assert.deepEqual(b.subarray(108),before.subarray(108))
+    assert.deepEqual(patchGoCalls(b,[[0,180]]),[])
+  }
+})
+
+test('isolated vendor updater handles a retry, replacement and SIGTERM without touching the active file',async t=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'vendor-'))
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}))
+  const file=path.join(dir,'active')
+  const digest=s=>createHash('sha256').update(s).digest('hex')
+  const script='#!'+process.execPath+'\n'+`
+    const fs=require('node:fs')
+    if (process.argv[2]!=='update') process.exit(2)
+    if (!fs.existsSync('retry')) { fs.writeFileSync('retry',''); process.exit(1) }
+    fs.writeFileSync('new','verified candidate')
+    fs.renameSync('new',process.argv[1])
+    process.kill(-process.pid,'SIGTERM')
+  `
+  fs.writeFileSync(file,script,{mode:0o700})
+  const old=process.env.TFORGE_PROXY
+  process.env.TFORGE_PROXY='0'
+  try {
+    assert.equal(await nativeUpdate(dir,file,digest(script),1),digest('verified candidate'))
+    await assert.rejects(nativeUpdate(dir,file,'wrong',1),/changed/)
+  } finally {
+    if (old===undefined) delete process.env.TFORGE_PROXY
+    else process.env.TFORGE_PROXY=old
+  }
+  assert.equal(fs.readFileSync(file,'utf8'),script)
+  assert.deepEqual(fs.readdirSync(dir),['active'])
+})
+
+test('Codex proxy default respects settings without writing config',t=>{
+  const home=fs.mkdtempSync(path.join(os.tmpdir(),'codex-settings-'))
+  t.after(()=>fs.rmSync(home,{recursive:true,force:true}))
+  const launcher=fileURLToPath(new URL('../packages/codex/launch.sh',import.meta.url))
+  const options=()=>spawnSync('bash',['-c',
+    'bin=/missing/bin/codex; command_line=("$bin"); source "$launcher"; printf "%s\\n" "${command_line[@]}"'],
+    {encoding:'utf8',env:{...process.env,launcher,CODEX_HOME:home,TFORGE_PROXY:'1'}}).stdout
+  assert.match(options(),/features.respect_system_proxy=true/)
+  const cfg=path.join(home,'config.toml')
+  assert.equal(fs.existsSync(cfg),false)
+  const original='[features]\nrespect_system_proxy = false\n'
+  fs.writeFileSync(cfg,original)
+  assert.doesNotMatch(options(),/respect_system_proxy/)
+  assert.equal(fs.readFileSync(cfg,'utf8'),original)
+})

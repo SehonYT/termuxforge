@@ -20,6 +20,7 @@ jobs:
           node --test tests/*.test.mjs
           bash tests/installer.sh
           bash tests/updates.sh
+          bash tests/recovery.sh
   arm64:
     if: github.event_name == 'push'
     runs-on: ubuntu-24.04-arm

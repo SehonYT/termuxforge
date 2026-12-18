@@ -11,7 +11,7 @@ import {extract} from './download.mjs'
 import {metadata,verify} from '../diagnostics/index.mjs'
 import {stateFor,activate} from '../recovery/state.mjs'
 
-export function install(base,name,release) {
+export function install(base,name,release,replacement) {
   if (!release) {
     let prior
     const {current}=stateFor(base)
@@ -38,6 +38,8 @@ export function install(base,name,release) {
   try {
     step(2,'Verify and patch files')
     extract(name,stage,release)
+    if (replacement && digest(join(stage,binary))!==replacement)
+      throw Error('Native update differs from the verified release. Keeping the current build.')
     const extra=pkg.prepare({stage,release,file:join(stage,binary),lib})
     const files={}
     for (const item of [binary,...pkg.assets||[],...extra?.zoneAssets||[]]) {

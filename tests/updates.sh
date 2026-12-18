@@ -68,7 +68,7 @@ bash tforge background > "$tmp/out"
 if grep -q 'built codex' "$tmp/out"; then exit 1; fi
 bash tforge update codex > "$tmp/out"
 grep -qx 'built codex' "$tmp/out"
-sed -i 's/"patchVersion": 1/"patchVersion": 2/g' "$tmp/source/registry.json"
+sed -i 's/"patchVersion": [0-9][0-9]*/"patchVersion": 9999/g' "$tmp/source/registry.json"
 git -C "$tmp/source" commit -qam bump
 cp "$TFORGE_HOME/codex/state.json" "$tmp/old"
 if FAIL=codex bash tforge update > "$tmp/out"; then exit 1; fi

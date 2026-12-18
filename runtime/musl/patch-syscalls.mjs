@@ -44,7 +44,7 @@ function validateElf(buf) {
   }
 }
 
-function execRanges(buf) {
+export function execRanges(buf) {
   validateElf(buf);
   const offset = Number(buf.readBigUInt64LE(32));
   const stride = buf.readUInt16LE(54);

@@ -1,4 +1,4 @@
-import {join} from '../config.mjs'
+import {join,registry} from '../config.mjs'
 import {activate,stateFor} from './state.mjs'
 import {intact,verify} from '../diagnostics/index.mjs'
 
@@ -9,10 +9,21 @@ export function current(base,name) {
   return join(base,current)
 }
 
-// Do not repeat a user's command after a crash. Recover before invoking it.
-export function recover(base,name,install) {
+// Exit codes can also come from a user's subprocess. Only retry if the
+// installation itself fails an independent check or was replaced mid-run.
+export function recover(base,name,install,failedBinary) {
   const stage=current(base,name)
-  if (intact(stage,name)) return
+  if (intact(stage,name)) {
+    if (!failedBinary) return
+    let healthy=true
+    try { verify(stage,name) } catch { healthy=false }
+    if (healthy) {
+      if (failedBinary===join(stage,registry[name].binary)) {
+        throw Error('Startup checks passed. Leaving the original exit status unchanged.')
+      }
+      return
+    }
+  }
   console.error('  ! '+name+' changed or is incomplete. Checking backup…')
   const {previous}=stateFor(base)
   if (previous && /^build-[A-Za-z0-9]+$/.test(previous)) {

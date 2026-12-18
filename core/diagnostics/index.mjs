@@ -22,6 +22,7 @@ export function intact(stage,name) {
     }
     for (const item of [m.binary,...packages[name].assets||[],...m.zoneAssets||[]]) {
       const f=join(stage,item)
+      if (name==='codex' && !m.zoneAssets?.includes(item)) fs.accessSync(f,fs.constants.X_OK)
       const stat=fs.statSync(f)
       if (stat.size!==m.files[item].size || stat.mtimeMs!==m.files[item].mtimeMs) return false
     }

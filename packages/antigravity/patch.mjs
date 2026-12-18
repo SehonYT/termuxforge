@@ -16,3 +16,36 @@ export function patchAccess(buf, offset=locateAccess(buf)) {
   buf.writeUInt32LE(0xd28004c2, offset) // mov x2, #38
   buf.writeUInt32LE(0xd503201f, offset + 4) // nop
 }
+
+// Go's Syscall and Syscall6 use X0 for the syscall number and X2 for
+// errno. A constant followed by a call alone also matches ordinary Go
+// functions. Check both the callee and the caller's errno branch.
+const unsupported=new Set([283,291,424,434,435,436,437,438,439,440,441])
+const prologue=Buffer.from('fe0f1af8fd831ff8fd2300d1e08706a9e28f07a9','hex')
+export function patchGoCalls(buf,ranges) {
+  const sites=[]
+  for (const [start,end] of ranges) {
+    for (let pos=start;pos+12<=end;pos+=4) {
+      const mov=buf.readUInt32LE(pos)
+      if (((mov&0xffe0001f)>>>0)!==0xd2800000) continue
+      const nr=(mov>>>5)&0xffff
+      if (!unsupported.has(nr)) continue
+      const bl=buf.readUInt32LE(pos+4)
+      const branch=buf.readUInt32LE(pos+8)
+      if ((bl>>>26)!==37 || ((branch&0xfe00001f)>>>0)!==0xb4000002) continue
+      const target=pos+4+((bl<<6)>>4)
+      if (target<start || target+80>end || !buf.subarray(target,target+20).equals(prologue)) continue
+      const six=buf.readUInt32LE(target+20)===0xa90897e4
+      const call=target+(six?48:44)
+      if ((buf.readUInt32LE(call)>>>26)!==37 ||
+          buf.readUInt32LE(call+4)!==0xa90483e1 ||
+          buf.readUInt32LE(call+8)!==0xf90023e2) continue
+      sites.push({pos,nr})
+    }
+  }
+  for (const {pos} of sites) {
+    buf.writeUInt32LE(0x92800000,pos)   // X0 = -1
+    buf.writeUInt32LE(0xd28004c2,pos+4) // X2 = ENOSYS
+  }
+  return sites
+}

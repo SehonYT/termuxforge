@@ -55,6 +55,7 @@ function manage(cmd,name,option) {
     }
     return
   }
+  if (cmd==='recover-start') return recover(base,name,install,option)
   if (cmd==='ensure') return recover(base,name,install)
   install(base,name)
 }
@@ -95,7 +96,7 @@ function main([cmd='list',name,option]) {
     console.log('tforge check [package] | update [package | --all]')
     return
   }
-  if (!['launch-check','link','background','ensure','install','repair','update','doctor','rollback','uninstall','locate'].includes(cmd))
+  if (!['recover-start','launch-check','link','background','ensure','install','repair','update','doctor','rollback','uninstall','locate'].includes(cmd))
     throw Error('Commands: list, install, run, doctor, repair, update, rollback, uninstall')
   if (cmd==='locate') return manage(cmd,name)
   mkdir(root)

@@ -42,7 +42,17 @@ for (const name of selected) {
     if (software) console.log('  ↑ '+name+' software update '+prior.version+' → '+release.version)
     console.log('  ↻ '+name+(current && prior?.patchId!==revision?' patch update available':' applying patch')+' → '+revision)
     if (mode==='launch') console.log('    Applying and testing before launch…')
-    install(base,name,release)
+    let replacement
+    if (target==='agy' && software && !automatic && prior.sha256 && intact(stage,name)) {
+      const {nativeUpdate}=await import('../../packages/antigravity/update.mjs')
+      console.log('  Checking the native updater in a private copy…')
+      try {
+        replacement=await nativeUpdate(base,join(stage,prior.binary),prior.sha256)
+      } catch (error) {
+        console.error('  • '+error.message+'. Falling back to the verified archive.')
+      }
+    }
+    install(base,name,release,replacement)
     changed.push(name)
   } catch (err) {
     console.error('  ✗ '+name+' — '+err.message)

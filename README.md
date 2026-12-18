@@ -137,13 +137,25 @@ After a failure, run `tforge update` again. The updater tries each tool
 independently and keeps the last working build when a candidate fails.
 Use `tforge repair NAME` to force a rebuild with the local recipes.
 
+When a new version is available, a manual `agy update` runs the native updater
+on a private copy in its own process group. TermuxForge checks any replacement
+against the verified vendor archive. This can download the release twice.
+Automatic checks use the verified archive directly.
+
 Before launch, TermuxForge checks required files. If a build is incomplete,
 it tests the previous build and restores it if possible. Otherwise it
 rebuilds from verified downloads. Older installs may need a one-time rebuild
 for the new manifest. Freebuff setup needs npm and may need network access.
 
+If a tool exits with 126 or 127, or Codex exits with 159, the launcher
+checks the installation again. It retries once after a verified recovery.
+If the same installation passes its startup checks, it returns the original
+exit code to avoid repeating a command that already ran.
+
 ## Troubleshooting
 
+- **Codex repair** — `codex repair` and `codex self-heal` rebuild the managed CLI. The launcher enables system proxy support by default and respects an existing setting in `config.toml`. It leaves your sandbox policy unchanged.
+- **Freebuff search and loading** — the launcher links Termux ripgrep when missing, preserves existing files, and accepts `FREEBUFF_LOADER_PATH` and `FREEBUFF_LIB_DIR` for an explicit loader.
 - **Codex app-server socket missing** — TermuxForge starts local sessions with `--no-daemon`, including `resume` and `fork`. [Codex 0.179.0](https://github.com/openai/codex/blob/rust-v0.179.0/codex-rs/uds/src/daemon_directory.rs) requires a fixed `/tmp` directory for the daemon socket. Use `CODEX_USE_DAEMON=1 tforge codex` to try upstream defaults.
 - **Command missing** — reopen Termux and repeat the installer.
 - **Local changes** — run `git -C ~/termuxforge status` and save your edits before updating.
@@ -160,7 +172,7 @@ for the new manifest. Freebuff setup needs npm and may need network access.
 - Inspect [package recipes and launchers](packages), [runtime patches](runtime), [DNS, ELF and timezone helpers](shared), and [installation and recovery](core).
 - Set `NO_COLOR=1` for plain terminal output.
 
-Run `node --test tests/*.test.mjs`, `bash tests/installer.sh` and `bash tests/updates.sh` for offline tests.
+Run `node --test tests/*.test.mjs`, `bash tests/installer.sh` `bash tests/updates.sh` and `bash tests/recovery.sh` for offline tests.
 These checks cover startup. Sign-in and model responses require separate testing.
 
 ## License
