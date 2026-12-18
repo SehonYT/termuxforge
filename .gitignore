@@ -1,0 +1,8 @@
+.cache/
+cache/
+node_modules/
+*.tgz
+*.tar.gz
+*.log
+.env*
+*.bak

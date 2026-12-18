@@ -1,0 +1,40 @@
+name: Checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          bash -n tforge
+          bash -n install.sh
+          for f in *.mjs; do node --check "$f"; done
+          node --test tests/*.test.mjs
+  arm64:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    needs: tests
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: sudo apt-get update -qq && sudo apt-get install -y patchelf ripgrep
+      - name: Linux ARM64 smoke test
+        run: |
+          export TFORGE_HOME="$RUNNER_TEMP/forge"
+          bash tforge doctor
+          for name in codex freebuff opencode agy; do
+            bash tforge install "$name"
+            bash tforge run "$name" --version
+          done

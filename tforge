@@ -1,0 +1,55 @@
+#!/data/data/com.termux/files/usr/bin/bash
+set -eu
+dir="$(dirname "$(realpath "${BASH_SOURCE[0]}")")"
+unset LD_PRELOAD LD_LIBRARY_PATH LD_DEBUG LD_AUDIT LD_BIND_NOW
+if [[ ${1:-} != run ]]; then
+  exec node "$dir/forge.mjs" "$@"
+fi
+shift
+name=${1:?Usage: tforge run PACKAGE [args...]}
+shift
+bin=$(node "$dir/forge.mjs" locate "$name")
+case "$name/${1:-}" in
+  agy/update|opencode/upgrade|codex/update|freebuff/update)
+    exec node "$dir/forge.mjs" update "$name" ;;
+esac
+prefix=${PREFIX:-/data/data/com.termux/files/usr}
+export TMPDIR="${TMPDIR:-$prefix/tmp}"
+export PATH="$prefix/bin:$PATH"
+if [[ -f $prefix/etc/tls/cert.pem ]]; then
+  export SSL_CERT_FILE="$prefix/etc/tls/cert.pem" SSL_CERT_DIR="$prefix/etc/tls"
+fi
+if command -v termux-open-url >/dev/null; then export BROWSER="${BROWSER:-termux-open-url}"; fi
+if [[ $name == codex ]]; then
+  base=$(dirname "$(dirname "$bin")")
+  if [[ -s "$base/zone" ]]; then
+    TZ=$(cat "$base/zone")
+    export TZ
+    exec 87<"$base/zone" 88<"$base/zoneinfo"
+  fi
+elif [[ $name == freebuff ]]; then
+  export CODEBUFF_NO_TERMINAL_WATCHDOG=1 CODEBUFF_RG_PATH="$prefix/bin/rg"
+fi
+if [[ ${TFORGE_PROXY:-1} == 0 || ${1:-} == --version || ${1:-} == --help ]]; then
+  exec "$bin" "$@"
+fi
+# One loopback listener per session. Read the port only after bind succeeds.
+portfile=$(mktemp)
+node "$dir/proxy.mjs" > "$portfile" &
+proxy=$!
+cleanup() {
+  kill "$proxy" 2>/dev/null || true
+  wait "$proxy" 2>/dev/null || true
+  rm -f "$portfile"
+}
+trap cleanup EXIT
+for ((i=0;i<100;i++)); do
+  [[ -s $portfile ]] && break
+  sleep .1
+done
+port=$(cat "$portfile")
+[[ $port =~ ^[0-9]+$ ]] || { echo 'Local DNS proxy failed to start' >&2; exit 1; }
+export HTTP_PROXY="http://127.0.0.1:$port" HTTPS_PROXY="http://127.0.0.1:$port"
+export http_proxy="$HTTP_PROXY" https_proxy="$HTTPS_PROXY"
+export NO_PROXY=localhost,127.0.0.1,::1 no_proxy=localhost,127.0.0.1,::1
+"$bin" "$@"
