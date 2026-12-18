@@ -1,23 +1,29 @@
 # TermuxForge
 
-Run Codex, Freebuff, OpenCode and Antigravity from Termux on ARM Android.
-TermuxForge downloads pinned CLI releases, verifies their hashes and prepares
-a separate installation for each tool. It leaves existing CLI commands in place.
+TermuxForge is a local compatibility patcher for Codex, Freebuff, OpenCode
+and Antigravity on ARM Android. This repository contains **no vendor CLI
+binaries**. The installer sets up the patcher and missing Termux dependencies.
 
-## Install
+## Install the patcher
 
-In Termux, run the following. Keep the checkout because the command links to it.
+Run this in Termux. [Review the installer](install.sh) before running it.
 
 ```bash
-pkg install git
-git clone https://github.com/SehonYT/termuxforge.git ~/termuxforge
-bash ~/termuxforge/install.sh
-export PATH="$HOME/.local/bin:$PATH"
-tforge doctor
+curl -fsSL https://raw.githubusercontent.com/SehonYT/termuxforge/main/install.sh | bash
 ```
 
-Add the PATH line to your shell profile if needed. The first doctor run
-downloads the shared runtime and tests whether Android can execute it.
+If curl is missing, run `pkg install curl` first. The installer clones the
+source into `~/termuxforge` and links `tforge` on your PATH. Keep the checkout.
+Repeat the same command to update the patcher or retry an interrupted setup.
+For a manual checkout, run `bash install.sh` from the repository.
+
+## Choose a CLI
+
+`tforge list` shows the catalog offline. `tforge doctor` downloads the shared
+runtime and checks ARM64 execution. Only when you install a tool does
+TermuxForge download that CLI from its upstream release, verify its checksum,
+and patch a separate local copy. Existing CLI commands stay in place.
+
 Use patchelf 0.19.3 or newer for glibc tools. Older builds caused startup
 crashes in ARM64 testing. Run `pkg upgrade patchelf` if needed.
 Choose a tool, then run it from your project directory.
