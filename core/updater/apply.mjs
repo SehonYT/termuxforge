@@ -1,10 +1,11 @@
 // Start in a fresh process after fast-forwarding so all imports use the new code.
 // The parent owns the manager lock for the entire refresh and rebuild.
 import fs from 'node:fs'
-import {root,join,registry,names} from '../config.mjs'
+import {root,join,names} from '../config.mjs'
 import {stateFor} from '../recovery/state.mjs'
 import {metadata,intact} from '../diagnostics/index.mjs'
 import {install} from '../installer/index.mjs'
+import {latest,selectRelease} from './releases.mjs'
 import {patchId} from './version.mjs'
 
 const [target,mode]=process.argv.slice(2)
@@ -20,17 +21,28 @@ for (const name of selected) {
     if (!current && target==='--all') continue
     found++
     const revision=patchId(name)
-    if ((mode==='background' || mode==='launch') && hold===revision) continue
-    if (current && /^build-[a-zA-Z0-9]+$/.test(current)) {
-      const stage=join(base,current)
-      if (intact(stage,name) && metadata(stage).patchId===revision) {
-        if (mode!=='launch') console.log('  ✓ '+name+' '+registry[name].version+' '+revision+' is current')
-        continue
-      }
+    const stage=current && /^build-[a-zA-Z0-9]+$/.test(current) ? join(base,current) : null
+    let prior,candidate
+    if (stage) {
+      try { prior=metadata(stage) } catch {}
     }
-    console.log('  ↻ '+name+(current?' patch update available':' install')+' → '+revision)
+    try { candidate=latest(name) }
+    catch (err) {
+      console.error('  • '+name+' upstream check failed. Using known releases. '+err.message)
+      if (mode!=='launch' && mode!=='background') process.exitCode=1
+    }
+    const release=selectRelease(name,prior?.release,candidate)
+    const automatic=mode==='background' || mode==='launch'
+    if (automatic && (hold===revision || hold===revision+'@'+release.version)) continue
+    const software=prior && prior.version!==release.version
+    if (stage && intact(stage,name) && prior?.patchId===revision && !software) {
+      if (mode!=='launch') console.log('  ✓ '+name+' '+release.version+' '+revision+' is current')
+      continue
+    }
+    if (software) console.log('  ↑ '+name+' software update '+prior.version+' → '+release.version)
+    console.log('  ↻ '+name+(current && prior?.patchId!==revision?' patch update available':' applying patch')+' → '+revision)
     if (mode==='launch') console.log('    Applying and testing before launch…')
-    install(base,name)
+    install(base,name,release)
     changed.push(name)
   } catch (err) {
     console.error('  ✗ '+name+' — '+err.message)

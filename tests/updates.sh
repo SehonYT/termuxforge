@@ -9,6 +9,16 @@ mkdir "$HOME" "$tmp/source"
 cp -R core packages shared runtime registry.json tforge forge.mjs "$tmp/source/"
 cd "$tmp/source"
 sed -i "s@https://github.com/SehonYT/termuxforge|@file://$tmp/source|@" core/updater/refresh.sh
+# Local feed for offline tests. Use actual resolver and selection tests separately.
+sed -i 's/export function latest(name)/function networkLatest(name)/' core/updater/releases.mjs
+cat >> core/updater/releases.mjs <<'JS'
+export function latest(name) {
+  const pin=registry[name]
+  if (process.env.TEST_RELEASE && name==='agy')
+    return {version:process.env.TEST_RELEASE,hash:'a'.repeat(128),url:'https://example.invalid/test'}
+  return selectRelease(name)
+}
+JS
 # Exercise the real refresh and selection logic with offline builds.
 cat > core/installer/index.mjs <<'JS'
 import fs from 'node:fs'
@@ -16,11 +26,11 @@ import {join,mkdir} from '../config.mjs'
 import {linkCommand} from '../installer/commands.mjs'
 import {activate} from '../recovery/state.mjs'
 import {patchId} from '../updater/version.mjs'
-export function install(base,name) {
+export function install(base,name,release) {
   if (process.env.FAIL===name) throw Error('test failure')
   mkdir(base)
   const dir=fs.mkdtempSync(join(base,'build-'))
-  fs.writeFileSync(join(dir,'manifest.json'),JSON.stringify({binary:'tool',patchId:patchId(name)}))
+  fs.writeFileSync(join(dir,'manifest.json'),JSON.stringify({version:release.version,release,binary:'tool',patchId:patchId(name)}))
   fs.writeFileSync(join(dir,'tool'),'#!'+process.env.TEST_BASH+'\nprintf "%s\\n" "$@"\n',{mode:0o755})
   linkCommand(name)
   activate(base,dir.slice(base.length+1))
@@ -78,6 +88,10 @@ grep -q 'agy patch update available' "$tmp/messages"
 printf 'hello world\n--example\n' | cmp - "$tmp/args"
 TFORGE_UPDATE_INTERVAL=21600 bash "$HOME/.local/bin/agy" --version 2> "$tmp/messages"
 test ! -s "$tmp/messages"
+TEST_RELEASE=1.6.1 bash "$HOME/.local/bin/agy" update > "$tmp/messages"
+grep -q 'software update 1.6.0 → 1.6.1' "$tmp/messages"
+bash "$HOME/.local/bin/agy" update > "$tmp/messages"
+grep -q 'agy 1.6.1 .*is current' "$tmp/messages"
 bash tforge uninstall agy
 grep -qx original "$HOME/.local/bin/agy"
 bash tforge uninstall codex

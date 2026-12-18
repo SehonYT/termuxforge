@@ -2,7 +2,7 @@ import {spawnSync} from 'node:child_process'
 export function archKind(arch) {
   if (['aarch64','arm64'].includes(arch)) return 'ARM64'
   if (/^arm(v[78]l?)?$/.test(arch)) return 'ARM32 shell'
-  throw Error('Only ARM Android is supported by this catalog')
+  return arch || 'unknown'
 }
 
 export function supportedPatchelf(version) {

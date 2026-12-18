@@ -50,7 +50,7 @@ if [[ ${1:-} == doctor && ${2:-} == --report ]]; then
   }
   check 'Download tools' dependencies
   check 'ELF patcher' patchelf --version
-  check 'ARM64 runtime' node "$dir/forge.mjs" doctor
+  check 'CLI execution probe' node "$dir/forge.mjs" doctor
   exit "$status"
 fi
 case "${1:-}" in codex|freebuff|opencode|agy) set -- run "$@" ;; esac
@@ -61,7 +61,7 @@ shift
 name=${1:?Usage: tforge run PACKAGE [args...]}
 shift
 case "$name/${1:-}" in
-  agy/update|opencode/upgrade|codex/update|freebuff/update)
+  agy/update|opencode/upgrade|opencode/update|codex/update|freebuff/update|freebuff/patch-update|freebuff/--update)
     exec node "$dir/forge.mjs" update "$name" ;;
 esac
 if [[ ${TFORGE_AUTO_UPDATE:-1} != 0 ]]; then

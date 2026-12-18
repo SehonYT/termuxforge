@@ -1,8 +1,8 @@
 import fs from 'node:fs'
 import {join,cache,mkdir,remove,registry,run,digest} from '../config.mjs'
 
-export function archive(name) {
-  const {hash,url} = registry[name]
+export function archive(name,release=registry[name]) {
+  const {hash,url} = release
   const file = join(cache, name + '-' + hash.slice(0,16) + '.tgz')
   mkdir(cache)
   if (fs.existsSync(file) && digest(file,hash.length) === hash) return file
@@ -16,6 +16,6 @@ export function archive(name) {
   return file
 }
 
-export function extract(name, dir) {
-  run('tar',['--no-same-owner','-xzf',archive(name),'-C',dir])
+export function extract(name, dir, release) {
+  run('tar',['--no-same-owner','-xzf',archive(name,release),'-C',dir])
 }

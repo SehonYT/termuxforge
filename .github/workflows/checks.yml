@@ -50,6 +50,10 @@ jobs:
           bash tforge doctor
           failed=0
           for name in codex freebuff opencode agy; do
-            bash tforge install "$name" && bash "$HOME/.local/bin/$name" --version || failed=1
+            action=update
+            if [[ "$name" == opencode ]]; then action=upgrade; fi
+            bash tforge install "$name" &&
+              bash "$HOME/.local/bin/$name" "$action" &&
+              bash "$HOME/.local/bin/$name" --version || failed=1
           done
           exit "$failed"

@@ -10,7 +10,7 @@ import {zoneRecord} from '../shared/timezone/android.mjs'
 test('ARM32 userland is a candidate, never proof of 64-bit execution', () => {
   for (const cpu of ['armv7l','armv8l','arm']) assert.equal(archKind(cpu),'ARM32 shell')
   for (const cpu of ['aarch64','arm64']) assert.equal(archKind(cpu),'ARM64')
-  assert.throws(()=>archKind('i686'))
+  assert.equal(archKind('i686'),'i686')
   assert.equal(probe('/missing/loader'),false)
 })
 
@@ -36,6 +36,10 @@ test('Antigravity fallback only matches the pinned call site', () => {
   const before=Buffer.from(bad)
   assert.throws(()=>patchAccess(bad,12))
   assert.deepEqual(before,bad)
+  const moved=Buffer.concat([Buffer.alloc(40),buf])
+  patchAccess(moved)
+  assert.equal(moved.readUInt32LE(52),0xd28004c2)
+  assert.throws(()=>patchAccess(Buffer.concat([buf,buf])))
   patchAccess(buf,12)
   assert.equal(buf.readUInt32LE(12),0xd28004c2)
   assert.equal(buf.readUInt32LE(16),0xd503201f)

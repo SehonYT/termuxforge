@@ -5,7 +5,7 @@
 [![Checks](https://github.com/SehonYT/termuxforge/actions/workflows/checks.yml/badge.svg)](https://github.com/SehonYT/termuxforge/actions/workflows/checks.yml)
 [![Release](https://img.shields.io/github/v/release/SehonYT/termuxforge)](https://github.com/SehonYT/termuxforge/releases)
 [![License](https://img.shields.io/badge/license-MIT-274cf2)](LICENSE)
-[![Platform](https://img.shields.io/badge/Termux-ARM64-ccfb96)](#device-support)
+[![Platform](https://img.shields.io/badge/Termux-32%20%26%2064%20bit-ccfb96)](#device-support)
 
 **Run Codex, Freebuff, OpenCode and Antigravity in Termux.** No root, proot or emulation required.
 
@@ -67,6 +67,10 @@ freebuff
 
 ## Device support
 
+**Both 32-bit and 64-bit Termux can work.** The patcher tests whether Android
+can run the binaries. A 32-bit shell, Node, or Android app ABI list can still
+work when the kernel supports the AArch64 executables used by these recipes.
+
 | Environment | Support |
 | --- | --- |
 | 32-bit Termux on a 64-bit ARM kernel | Tested with all four CLIs |
@@ -94,6 +98,22 @@ Replace `codex` with any package name above. Each new build must pass
 
 ## Update
 
+Use each tool’s update command directly.
+
+| Command | Release source |
+| --- | --- |
+| `codex update` | OpenAI standalone releases |
+| `freebuff update` | Freebuff npm launcher and matching vendor binary |
+| `opencode upgrade` | OpenCode platform package on npm |
+| `agy update` | Antigravity’s Linux ARM release manifest |
+
+TermuxForge handles these commands through its launcher. It refreshes the
+patches from GitHub, checks the vendor feed and verifies the downloaded
+archive against the vendor checksum. Newer releases can be tried before
+the bundled catalog changes. A separate build must pass patch validation,
+version and startup checks before it replaces the active build. If a vendor
+changes the executable layout, a new patch may be needed.
+
 Run `tforge update` to refresh the patcher and update all managed CLIs.
 Existing standalone installations stay separate. If the list is empty,
 use `tforge setup` to choose a tool. A named update such as
@@ -106,7 +126,7 @@ when the vendor version stays the same. Current builds are skipped.
 
 **Automatic updates** run before the first launch of each managed tool,
 then at most once every six hours when you run it. A clean official checkout
-on main checks GitHub for changes. When a patch is available, the launcher
+on main checks GitHub and the selected vendor feed. When a patch is available, the launcher
 prints a notice to stderr, applies it, and tests the new build before starting
 the CLI. This may delay startup and use mobile data. If the update fails,
 the launcher checks the installed build and tries to start it.

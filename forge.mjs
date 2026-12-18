@@ -5,7 +5,7 @@ import {linkCommand,unlinkCommand} from './core/installer/commands.mjs'
 import {install} from './core/installer/index.mjs'
 import {heading,row} from './core/installer/ui.mjs'
 import {archKind,probe,supportedPatchelf} from './core/architecture/index.mjs'
-import {verify,intact} from './core/diagnostics/index.mjs'
+import {metadata,verify,intact} from './core/diagnostics/index.mjs'
 import {activate,stateFor} from './core/recovery/state.mjs'
 import {current,recover} from './core/recovery/index.mjs'
 import {patchId} from './core/updater/version.mjs'
@@ -45,7 +45,14 @@ function manage(cmd,name,option) {
       return
     }
     verify(stage,name)
-    if (cmd==='rollback') activate(base,build,patchId(name))
+    if (cmd==='rollback') {
+      let hold=patchId(name)
+      try {
+        const old=metadata(current(base,name))
+        if (old.version) hold=(old.patchId||hold)+'@'+old.version
+      } catch {}
+      activate(base,build,hold)
+    }
     return
   }
   if (cmd==='ensure') return recover(base,name,install)
@@ -104,9 +111,9 @@ function main([cmd='list',name,option]) {
   fs.writeFileSync(join(lock,'pid'),String(process.pid))
   try {
     if (cmd==='doctor' && !name) {
-      console.log(archKind(read('uname',['-m'])), process.arch, 'Node')
+      console.log('Termux environment · '+archKind(process.arch)+' · uname '+read('uname',['-m']))
       runtime()
-      console.log('ARM64 execution OK')
+      console.log('Execution test passed · AArch64 binaries can run')
     } else if (cmd==='launch-check') {
       update(name,'launch')
     } else if (cmd==='update' || cmd==='background') {

@@ -1,8 +1,14 @@
-// Only for the pinned Linux ARM64 1.6.0 build. Android may reject
+// Match the complete instruction sequence seen in 1.6.0. Android may reject
 // faccessat2 during executable discovery. Let Go's Faccessat implementation
 // handle ENOSYS and its own permission checks instead of discarding flags.
-export function patchAccess(buf, offset = 0x9d2c94c) {
-  const expected = Buffer.from('e45f40f9e5031faae6031faae03680d270120094420300b45f0800f1', 'hex')
+const expected = Buffer.from('e45f40f9e5031faae6031faae03680d270120094420300b45f0800f1', 'hex')
+export function locateAccess(buf) {
+  const pos=buf.indexOf(expected)
+  if (pos<0 || pos%4 || buf.indexOf(expected,pos+1)!==-1)
+    throw Error('Unknown or ambiguous Antigravity access check. A new patch is needed.')
+  return pos+12
+}
+export function patchAccess(buf, offset=locateAccess(buf)) {
   if (!buf.subarray(offset - 12, offset + 16).equals(expected)) {
     throw Error('Unrecognized Antigravity access check; keeping previous build')
   }

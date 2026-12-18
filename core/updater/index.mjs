@@ -1,26 +1,15 @@
 import fs from 'node:fs'
-import {execFileSync,spawnSync} from 'node:child_process'
+import {spawnSync} from 'node:child_process'
 import {join,root,here,registry,names} from '../config.mjs'
 
-const sources={
-  codex:['https://releases.openai.com/codex/channels/latest',d=>d.tag_name?.replace(/^rust-v/,'')],
-  freebuff:['https://registry.npmjs.org/freebuff/latest',d=>d.version],
-  opencode:['https://registry.npmjs.org/@opencode%2fcli-linux-arm64/latest',d=>d.version],
-  agy:['https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/linux_arm64.json',d=>d.version]
-}
-function fetchJson(url) {
-  return JSON.parse(execFileSync('curl',['-fsSL','--max-time','15','--proto','=https',url],
-    {encoding:'utf8',maxBuffer:6000000,stdio:['ignore','pipe','pipe']}))
-}
+import {latest} from './releases.mjs'
 export function check(name) {
   if (name && !names.includes(name)) throw Error('Unknown package')
   for (const id of name?[name]:names) {
-    const [url,version]=sources[id]
-    let latest
-    try { latest=version(fetchJson(url)) } catch {}
-    const valid=/^\d+\.\d+\.\d+$/.test(latest)
-    console.log('  '+id.padEnd(11)+'catalog '+registry[id].version+'   upstream '+(valid?latest:'unavailable'))
-    if (!valid) process.exitCode=1
+    let version
+    try { version=latest(id).version }
+    catch (err) { version='unavailable ('+err.message+')'; process.exitCode=1 }
+    console.log('  '+id.padEnd(11)+'catalog '+registry[id].version+'   upstream '+version)
   }
 }
 

@@ -18,7 +18,7 @@
     <div>
       <div class="eyebrow">Termux guide</div>
       <h1>AI tools<br><span>on Android.</span></h1>
-      <p>Run Codex, Freebuff, OpenCode and Antigravity in Termux on an ARM64 kernel. No root or emulator required.</p>
+      <p>Run Codex, Freebuff, OpenCode and Antigravity in 32-bit or 64-bit Termux on compatible Android devices. No root or emulator required.</p>
     </div>
     <img src="phone.svg" width="500" height="340" alt="">
   </div>
@@ -58,9 +58,10 @@
     </section>
     <section id="help">
       <h2>Troubleshooting</h2>
-      <details><summary>Will it work in 32-bit Termux?</summary><p>It can, if Android permits ARM64 execution. Run <code>tforge doctor</code> to download the runtime and test it. These tools require a 64-bit ARM kernel.</p></details>
+      <details><summary>Will it work in 32-bit Termux?</summary><p>Yes, when Android can execute the AArch64 builds. Run <code>tforge doctor</code> to test this directly, even if your shell reports armv8l.</p></details>
       <details><summary>Which files are downloaded?</summary><p>The default command installs the patcher and missing dependencies. Choosing a CLI downloads its pinned upstream archive and the shared runtime. TermuxForge verifies the download before patching it locally.</p></details>
       <details><summary>How do I start a patched tool?</summary><p>Run <code>codex</code>, <code>freebuff</code>, <code>opencode</code> or <code>agy</code>. The first launch checks for patch updates and announces any changes before applying them. Existing commands are preserved. Use <code>tforge link codex --replace</code> to back up and switch a command in the same directory.</p></details>
+      <details><summary>How do updates work?</summary><p>Use <code>codex update</code>, <code>freebuff update</code>, <code>agy update</code> or <code>opencode upgrade</code>. Each checks its upstream release and the TermuxForge patch. The launcher tests the patched build before activating it.</p></details>
       <details><summary>How do I fix a broken update?</summary><p>Repeat the installer if the patcher is missing. Select Repair above for a specific CLI, or return to its previous build with <code>tforge rollback codex</code>, replacing codex with the package name.</p><a href="https://github.com/SehonYT/termuxforge/issues/new/choose">Report a problem ↗</a></details>
     </section>
   </div>

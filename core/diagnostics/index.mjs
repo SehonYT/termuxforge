@@ -45,6 +45,11 @@ export function verify(stage,name) {
     const result=spawnSync(exe,[...prefix,...args],{env,timeout:60000,encoding:'utf8',maxBuffer:4*1024*1024})
     if (result.status!==0)
       throw Error(name+' '+args.join(' ')+' failed: '+(result.signal||result.error||result.status)+' '+(result.stderr||'').slice(0,350))
-    if (args[0]==='--version') console.log(result.stdout.trim().split('\n')[0])
+    if (args[0]==='--version') {
+      const line=result.stdout.trim().split('\n')[0]
+      if (line.match(/\b[v]?(\d+\.\d+\.\d+)\b/)?.[1]!==m.version)
+        throw Error('Expected '+name+' '+m.version+', received '+line)
+      console.log(line)
+    }
   }
 }

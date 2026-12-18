@@ -5,9 +5,9 @@ import {installLauncher} from './launcher.mjs'
 export const assets=['launcher/package/index.js','launcher/package/launcher.js','launcher/package/http.js',
   'launcher/node_modules/tar/package.json','tree-sitter.wasm','freebuff-metadata.json']
 export const checks=[]
-export function prepare({stage,file,lib}) {
+export function prepare({stage,file,lib,release}) {
   const upstream=digest(file)
-  installLauncher(stage)
+  installLauncher(stage,release)
   patchFreebuff(file,lib)
   return {upstream,lib}
 }

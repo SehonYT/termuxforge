@@ -27,7 +27,7 @@ export function runtime() {
     }
     run(process.execPath,[join(here,'runtime/glibc/patch-libc-syscall.mjs'),join(stage,'libc.so.6')],{stdio:'pipe'})
     if (!probe(join(stage,'ld-linux-aarch64.so.1')))
-      throw Error('Cannot execute ARM64. Check Android app permissions and kernel support.')
+      throw Error('The AArch64 loader did not start. Check Android execution permissions and kernel support.')
     mkdir(dir)
     for (const name of Object.keys(members)) {
       const target = join(dir,name)

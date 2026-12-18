@@ -1,4 +1,5 @@
 import {linkCommand} from './commands.mjs'
+import {selectRelease} from '../updater/releases.mjs'
 import {patchId} from '../updater/version.mjs'
 import {packageTitle,step,ready} from './ui.mjs'
 import fs from 'node:fs'
@@ -7,25 +8,37 @@ import {join,registry,read,digest,mkdir,remove} from '../config.mjs'
 import {archKind,supportedPatchelf} from '../architecture/index.mjs'
 import {runtime} from '../../runtime/glibc/index.mjs'
 import {extract} from './download.mjs'
-import {verify} from '../diagnostics/index.mjs'
-import {activate} from '../recovery/state.mjs'
+import {metadata,verify} from '../diagnostics/index.mjs'
+import {stateFor,activate} from '../recovery/state.mjs'
 
-export function install(base,name) {
+export function install(base,name,release) {
+  if (!release) {
+    let prior
+    const {current}=stateFor(base)
+    if (current && /^build-[a-zA-Z0-9]+$/.test(current)) {
+      try { prior=metadata(join(base,current)).release } catch {}
+    }
+    release=selectRelease(name,prior)
+  }
   const revision=patchId(name)
-  archKind(read('uname',['-m']))
   if (name!=='codex' && !supportedPatchelf(read('patchelf',['--version'])))
     throw Error('Update patchelf to 0.19.3 or newer with pkg upgrade patchelf')
-  packageTitle(name,registry[name].version)
-  step(1,'Check ARM64 runtime')
-  const lib=name==='codex' ? undefined : runtime()
+  packageTitle(name,release.version)
+  step(1,'Check runtime · '+archKind(process.arch))
+  // Check the actual loader before downloading large packages. A running
+  // arm64 Node already proves the target for the static Codex build.
+  const needsLib=name!=='codex'
+  const tested=needsLib || process.arch!=='arm64' ? runtime() : undefined
+  const lib=needsLib ? tested : undefined
   mkdir(base)
   const stage=fs.mkdtempSync(join(base,'build-'))
-  const {version,binary}=registry[name]
+  const {binary}=registry[name]
+  const {version}=release
   const pkg=packages[name]
   try {
     step(2,'Verify and patch files')
-    extract(name,stage)
-    const extra=pkg.prepare({stage,file:join(stage,binary),lib})
+    extract(name,stage,release)
+    const extra=pkg.prepare({stage,release,file:join(stage,binary),lib})
     const files={}
     for (const item of [binary,...pkg.assets||[],...extra?.zoneAssets||[]]) {
       const file=join(stage,item)
@@ -38,7 +51,7 @@ export function install(base,name) {
       const {size,mtimeMs}=fs.statSync(file)
       libraries[item]={size,mtimeMs,sha256:digest(file)}
     }
-    const manifest={version,patchId:revision,binary,files,lib,libraries,sha256:files[binary].sha256,...extra}
+    const manifest={version,release,patchId:revision,binary,files,lib,libraries,sha256:files[binary].sha256,...extra}
     fs.writeFileSync(join(stage,'manifest.json'),JSON.stringify(manifest))
     step(3,'Test launcher and tools')
     verify(stage,name)

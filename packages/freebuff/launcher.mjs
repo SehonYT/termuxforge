@@ -1,5 +1,5 @@
 import fs from 'node:fs'
-import {join,run,here,registry,mkdir} from '../../core/config.mjs'
+import {join,run,here,mkdir} from '../../core/config.mjs'
 import {extract} from '../../core/installer/download.mjs'
 
 function replaceOnce(text, from, to) {
@@ -7,16 +7,16 @@ function replaceOnce(text, from, to) {
   return text.replace(from,()=>to)
 }
 
-export function installLauncher(stage) {
+export function installLauncher(stage,release) {
   const dir=join(stage,'launcher')
   mkdir(dir)
-  extract('launcher',dir)
+  extract('launcher',dir,release.launcher)
   for (const f of ['package.json','package-lock.json'])
     fs.copyFileSync(join(here,'packages/freebuff',f),join(dir,f))
   run('npm',['ci','--silent','--ignore-scripts','--no-audit','--no-fund','--prefer-offline'],{cwd:dir})
   const pkg=join(dir,'package')
   const info=JSON.parse(fs.readFileSync(join(pkg,'package.json')))
-  if (info.version!==registry.freebuff.version || info.binaryChecksums['linux-arm64']!==registry.freebuff.hash)
+  if (info.version!==release.version || info.binaryChecksums['linux-arm64']!==release.hash)
     throw Error('Freebuff launcher and binary do not match')
   const index=join(pkg,'index.js')
   const config="  configDir: path.resolve(__dirname, '../..'),\n  packageName: 'freebuff',"
