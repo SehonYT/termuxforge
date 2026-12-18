@@ -33,8 +33,11 @@ jobs:
       - name: Linux ARM64 smoke test
         run: |
           export TFORGE_HOME="$RUNNER_TEMP/forge"
+          export TFORGE_DEBUG=1
+          patchelf --version
           bash tforge doctor
+          failed=0
           for name in codex freebuff opencode agy; do
-            bash tforge install "$name"
-            bash tforge run "$name" --version
+            bash tforge install "$name" && bash tforge run "$name" --version || failed=1
           done
+          exit "$failed"

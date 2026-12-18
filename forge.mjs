@@ -99,7 +99,7 @@ function prepare(name, stage, lib) {
       fs.writeFileSync(file,buf)
     }
     fs.chmodSync(file,0o755)
-    run('patchelf',['--set-interpreter',lib.loader,'--set-rpath',lib.dir,file])
+    run('patchelf',['--page-size','65536','--set-interpreter',lib.loader,'--set-rpath',lib.dir,file])
   }
   fs.writeFileSync(join(stage,'manifest.json'), JSON.stringify({
     version:registry[name].version, binary:registry[name].binary, sha256:digest(file)
@@ -112,6 +112,11 @@ function verify(stage) {
   if (digest(file)!==meta.sha256) throw Error('Installed binary changed. Run repair.')
   for (const arg of ['--version','--help']) {
     const result = spawnSync(file,[arg],{timeout:60000,encoding:'utf8',maxBuffer:4*1024*1024})
+    if (result.status!==0 && process.env.TFORGE_DEBUG === '1') {
+      spawnSync('readelf',['-lW',file],{stdio:'inherit'})
+      const trace = spawnSync(file,[arg],{timeout:30000,encoding:'utf8',env:{...process.env,LD_DEBUG:'libs'}})
+      console.error(trace.stderr?.slice(-2400))
+    }
     if (result.status!==0) throw Error(arg + ' failed: ' + (result.signal || result.error || result.status) + ' ' + (result.stderr || '').slice(0,240))
     if (arg==='--version') console.log(result.stdout.trim().split('\n')[0])
   }
