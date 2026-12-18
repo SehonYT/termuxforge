@@ -53,13 +53,14 @@
       <ol>
         <li>Open Termux. If curl is missing, run <code>pkg install curl</code>.</li>
         <li id="step">Paste the command, then run <code>tforge setup</code> to choose a CLI.</li>
-        <li id="launch">Open your project and start the tool, for example <code>tforge codex</code>.</li>
+        <li id="launch">Open your project and start the tool, for example <code>codex</code>.</li>
       </ol>
     </section>
     <section id="help">
       <h2>Troubleshooting</h2>
       <details><summary>Will it work in 32-bit Termux?</summary><p>It can, if Android permits ARM64 execution. Run <code>tforge doctor</code> to download the runtime and test it. These tools require a 64-bit ARM kernel.</p></details>
       <details><summary>Which files are downloaded?</summary><p>The default command installs the patcher and missing dependencies. Choosing a CLI downloads its pinned upstream archive and the shared runtime. TermuxForge verifies the download before patching it locally.</p></details>
+      <details><summary>How do I start a patched tool?</summary><p>Run <code>codex</code>, <code>freebuff</code>, <code>opencode</code> or <code>agy</code>. The first launch checks for patch updates and announces any changes before applying them. Existing commands are preserved. Use <code>tforge link codex --replace</code> to back up and switch a command in the same directory.</p></details>
       <details><summary>How do I fix a broken update?</summary><p>Repeat the installer if the patcher is missing. Select Repair above for a specific CLI, or return to its previous build with <code>tforge rollback codex</code>, replacing codex with the package name.</p><a href="https://github.com/SehonYT/termuxforge/issues/new/choose">Report a problem ↗</a></details>
     </section>
   </div>
@@ -98,7 +99,7 @@ function render() {
     : repair ? 'Refresh the patcher. Your installed CLIs stay in place.' : initial[2]
   step.innerHTML = guided ? 'Paste the command and follow the numbered menu.'
     : name ? 'Paste the command, then check <code>tforge doctor ' + name + '</code>.' : initial[0]
-  launch.innerHTML = name ? 'Open your project and run <code>tforge ' + name + '</code>.' : initial[1]
+  launch.innerHTML = name ? 'Open your project and run <code>' + name + '</code>.' : initial[1]
 }
 buttons.forEach((b,i)=> b.onclick=()=>{ selected=i; render() })
 tool.onchange=render

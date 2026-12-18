@@ -20,15 +20,16 @@ for (const name of selected) {
     if (!current && target==='--all') continue
     found++
     const revision=patchId(name)
-    if (mode==='background' && hold===revision) continue
+    if ((mode==='background' || mode==='launch') && hold===revision) continue
     if (current && /^build-[a-zA-Z0-9]+$/.test(current)) {
       const stage=join(base,current)
       if (intact(stage,name) && metadata(stage).patchId===revision) {
-        console.log('  ✓ '+name+' '+registry[name].version+' '+revision+' is current')
+        if (mode!=='launch') console.log('  ✓ '+name+' '+registry[name].version+' '+revision+' is current')
         continue
       }
     }
-    console.log('  ↻ '+name+' → '+revision)
+    console.log('  ↻ '+name+(current?' patch update available':' install')+' → '+revision)
+    if (mode==='launch') console.log('    Applying and testing before launch…')
     install(base,name)
     changed.push(name)
   } catch (err) {

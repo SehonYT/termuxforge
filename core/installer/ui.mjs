@@ -15,7 +15,7 @@ export function step(n,label) {
   console.log('  '+bar+'  '+bold(n+'/4')+'  '+label)
 }
 export function ready(name) {
-  console.log('\n  '+mint('✓ Ready')+'   '+bold('tforge '+name)+'\n')
+  console.log('\n  '+mint('✓ Ready')+'   '+bold(name)+'\n')
 }
 export function row(name,version,installed) {
   const state=installed?mint('● '+installed):paint('90','○ Available')

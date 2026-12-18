@@ -41,11 +41,15 @@ jobs:
       - name: Linux ARM64 smoke test
         run: |
           export TFORGE_HOME="$RUNNER_TEMP/forge"
+          export HOME="$RUNNER_TEMP/isolated" TFORGE_AUTO_UPDATE=0
+          mkdir -p "$HOME/.local/bin"
+          export PATH="$HOME/.local/bin:$PATH"
+          ln -s "$PWD/tforge" "$HOME/.local/bin/tforge"
           export TFORGE_DEBUG=1
           patchelf --version
           bash tforge doctor
           failed=0
           for name in codex freebuff opencode agy; do
-            bash tforge install "$name" && bash tforge "$name" --version || failed=1
+            bash tforge install "$name" && bash "$HOME/.local/bin/$name" --version || failed=1
           done
           exit "$failed"

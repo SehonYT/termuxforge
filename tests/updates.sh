@@ -4,6 +4,7 @@ cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 export HOME="$tmp/home" TFORGE_HOME="$tmp/data" TFORGE_UPDATE_INTERVAL=0
+export TEST_BASH="$(type -P bash)"
 mkdir "$HOME" "$tmp/source"
 cp -R core packages shared runtime registry.json tforge forge.mjs "$tmp/source/"
 cd "$tmp/source"
@@ -12,13 +13,16 @@ sed -i "s@https://github.com/SehonYT/termuxforge|@file://$tmp/source|@" core/upd
 cat > core/installer/index.mjs <<'JS'
 import fs from 'node:fs'
 import {join,mkdir} from '../config.mjs'
+import {linkCommand} from '../installer/commands.mjs'
 import {activate} from '../recovery/state.mjs'
 import {patchId} from '../updater/version.mjs'
 export function install(base,name) {
   if (process.env.FAIL===name) throw Error('test failure')
   mkdir(base)
   const dir=fs.mkdtempSync(join(base,'build-'))
-  fs.writeFileSync(join(dir,'manifest.json'),JSON.stringify({patchId:patchId(name)}))
+  fs.writeFileSync(join(dir,'manifest.json'),JSON.stringify({binary:'tool',patchId:patchId(name)}))
+  fs.writeFileSync(join(dir,'tool'),'#!'+process.env.TEST_BASH+'\nprintf "%s\\n" "$@"\n',{mode:0o755})
+  linkCommand(name)
   activate(base,dir.slice(base.length+1))
   console.log('built '+name)
 }
@@ -31,6 +35,10 @@ git add .
 git commit -qm initial
 git clone -q --depth 1 "file://$tmp/source" "$tmp/client"
 cd "$tmp/client"
+export PATH="$HOME/.local/bin:$(dirname "$(type -P node)"):${PREFIX:-/usr}/bin:/usr/bin:/bin:/system/bin" TFORGE_PROXY=0
+mkdir -p "$HOME/.local/bin"
+ln -s "$PWD/tforge" "$HOME/.local/bin/tforge"
+echo original > "$HOME/.local/bin/agy"
 bash tforge update > "$tmp/out"
 grep -q 'No managed CLIs' "$tmp/out"
 bash tforge update codex
@@ -59,6 +67,21 @@ grep -qx 'built agy' "$tmp/out"
 bash tforge update > "$tmp/out"
 grep -qx 'built codex' "$tmp/out"
 grep -q 'agy .*is current' "$tmp/out"
+test -L "$HOME/.local/bin/codex"
+grep -qx original "$HOME/.local/bin/agy"
+bash tforge link agy --replace
+test -L "$HOME/.local/bin/agy"
+echo '# initial run' >> "$tmp/source/packages/antigravity/launch.sh"
+git -C "$tmp/source" commit -qam first
+TFORGE_UPDATE_INTERVAL=21600 bash "$HOME/.local/bin/agy" "hello world" --example > "$tmp/args" 2> "$tmp/messages"
+grep -q 'agy patch update available' "$tmp/messages"
+printf 'hello world\n--example\n' | cmp - "$tmp/args"
+TFORGE_UPDATE_INTERVAL=21600 bash "$HOME/.local/bin/agy" --version 2> "$tmp/messages"
+test ! -s "$tmp/messages"
+bash tforge uninstall agy
+grep -qx original "$HOME/.local/bin/agy"
+bash tforge uninstall codex
+test ! -L "$HOME/.local/bin/codex"
 echo local > local
 if bash tforge update; then exit 1; fi
 grep -qx local local

@@ -3,7 +3,7 @@ set -eu
 dir=$1
 mode=$2
 local_only() {
-  if [[ $mode == background ]]; then exit 3; fi
+  if [[ $mode == background || $mode == launch ]]; then exit 3; fi
   echo "  • Local recipes only ($1)"
   exit 0
 }
@@ -20,12 +20,12 @@ if [[ -n $status ]]; then
   exit 1
 fi
 before=$(git -C "$dir" rev-parse --short HEAD)
-echo '  ↻ Checking TermuxForge…'
+[[ $mode == launch ]] || echo '  ↻ Checking TermuxForge…'
 GIT_TERMINAL_PROMPT=0 git -C "$dir" -c http.lowSpeedLimit=1 -c http.lowSpeedTime=30 fetch -q origin main
 git -C "$dir" merge --ff-only -q FETCH_HEAD
 after=$(git -C "$dir" rev-parse --short HEAD)
 if [[ $before == "$after" ]]; then
-  echo "  ✓ Patcher unchanged ($after)"
+  [[ $mode == launch ]] || echo "  ✓ Patcher unchanged ($after)"
 else
   echo "  ✓ Patcher updated ($before → $after)"
 fi

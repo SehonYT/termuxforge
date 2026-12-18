@@ -1,3 +1,4 @@
+import {linkCommand} from './commands.mjs'
 import {patchId} from '../updater/version.mjs'
 import {packageTitle,step,ready} from './ui.mjs'
 import fs from 'node:fs'
@@ -47,5 +48,8 @@ export function install(base,name) {
   }
   step(4,'Activate verified build')
   activate(base,stage.slice(base.length+1))
-  ready(name)
+  let linked=false
+  try { linked=linkCommand(name) }
+  catch (err) { console.error('  • Could not link '+name+' — '+err.message) }
+  ready(linked ? name : 'tforge '+name)
 }

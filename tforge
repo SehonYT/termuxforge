@@ -2,6 +2,10 @@
 set -eu
 dir="$(dirname "$(realpath "${BASH_SOURCE[0]}")")"
 unset LD_PRELOAD LD_LIBRARY_PATH LD_DEBUG LD_AUDIT LD_BIND_NOW
+# Dispatch through the name of the installed symlink before parsing CLI flags.
+case "${BASH_SOURCE[0]##*/}" in
+  codex|freebuff|opencode|agy) set -- run "${BASH_SOURCE[0]##*/}" "$@" ;;
+esac
 if [[ ${1:-} == setup ]]; then
 blue='' mint='' reset='' bold=''
 if [[ -t 1 && -z ${NO_COLOR+x} && ${TERM:-dumb} != dumb ]]; then
@@ -60,6 +64,10 @@ case "$name/${1:-}" in
   agy/update|opencode/upgrade|codex/update|freebuff/update)
     exec node "$dir/forge.mjs" update "$name" ;;
 esac
+if [[ ${TFORGE_AUTO_UPDATE:-1} != 0 ]]; then
+  node "$dir/forge.mjs" launch-check "$name" </dev/null >&2 ||
+    echo '  • Update unavailable. Checking the installed build.' >&2
+fi
 node "$dir/forge.mjs" ensure "$name" >&2
 bin=$(node "$dir/forge.mjs" locate "$name")
 prefix=${PREFIX:-/data/data/com.termux/files/usr}
@@ -74,11 +82,6 @@ command_line=("$bin")
 package="$name"
 [[ "$name" != agy ]] || package=antigravity
 source "$dir/packages/$package/launch.sh"
-if [[ ${TFORGE_AUTO_UPDATE:-1} != 0 && ${1:-} != --version && ${1:-} != --help ]]; then
-  notice="${TFORGE_HOME:-$HOME/.local/share/termuxforge}/.notice"
-  if [[ -s $notice ]]; then cat "$notice" >&2; rm -f "$notice"; fi
-  nohup node "$dir/forge.mjs" background </dev/null >/dev/null 2>&1 &
-fi
 if [[ ${TFORGE_PROXY:-1} == 0 || ${1:-} == --version || ${1:-} == --help ]]; then
   exec "${command_line[@]}" "$@"
 fi

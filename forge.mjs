@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import {root,registry,names,mkdir,join,remove,read} from './core/config.mjs'
+import {linkCommand,unlinkCommand} from './core/installer/commands.mjs'
 import {install} from './core/installer/index.mjs'
 import {heading,row} from './core/installer/ui.mjs'
 import {archKind,probe,supportedPatchelf} from './core/architecture/index.mjs'
@@ -13,12 +14,20 @@ import {runtime} from './runtime/glibc/index.mjs'
 
 export {activate,archKind,probe,supportedPatchelf}
 
-function manage(cmd,name) {
+function manage(cmd,name,option) {
   if (!names.includes(name)) throw Error('Choose ' + names.join(', '))
   const base = join(root,name)
   const state = stateFor(base)
+  if (cmd==='link') {
+    current(base,name)
+    if (!linkCommand(name,option==='--replace')) throw Error('Check the tforge installation and PATH')
+    console.log('  ✓ Ready   '+name)
+    return
+  }
   if (cmd==='uninstall') {
     if (!state.current) throw Error(name + ': no managed installation')
+    unlinkCommand(name)
+    remove(join(base,'.last-check'))
     for (const id of [state.current,state.previous]) {
       if (id && /^build-[a-zA-Z0-9]+$/.test(id)) remove(join(base,id))
     }
@@ -43,7 +52,11 @@ function manage(cmd,name) {
   install(base,name)
 }
 
-function main([cmd='list',name]) {
+function main([cmd='list',name,option]) {
+  if (cmd==='launch-check') {
+    if (!names.includes(name)) throw Error('Unknown package')
+    if (!stateFor(join(root,name)).current || !due(name)) return
+  }
   if (cmd==='background' && !due()) return
   if (cmd==='check') return check(name)
   if (cmd==='ensure') {
@@ -68,13 +81,14 @@ function main([cmd='list',name]) {
     return
   }
   if (['--help','help','-h'].includes(cmd)) {
+    console.log('tforge link package [--replace]')
     console.log('tforge setup | list | doctor [package | --report]')
     console.log('tforge [run] package [args...]')
     console.log('tforge install|update|repair|rollback|uninstall package')
     console.log('tforge check [package] | update [package | --all]')
     return
   }
-  if (!['background','ensure','install','repair','update','doctor','rollback','uninstall','locate'].includes(cmd))
+  if (!['launch-check','link','background','ensure','install','repair','update','doctor','rollback','uninstall','locate'].includes(cmd))
     throw Error('Commands: list, install, run, doctor, repair, update, rollback, uninstall')
   if (cmd==='locate') return manage(cmd,name)
   mkdir(root)
@@ -93,9 +107,11 @@ function main([cmd='list',name]) {
       console.log(archKind(read('uname',['-m'])), process.arch, 'Node')
       runtime()
       console.log('ARM64 execution OK')
+    } else if (cmd==='launch-check') {
+      update(name,'launch')
     } else if (cmd==='update' || cmd==='background') {
       update(cmd==='background'?'--all':name,cmd)
-    } else manage(cmd,name)
+    } else manage(cmd,name,option)
   } finally { remove(lock) }
 }
 

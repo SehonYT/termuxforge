@@ -43,20 +43,26 @@ Or install a single tool from the table. Start it in your project directory.
 
 | CLI | Install | Start |
 | --- | --- | --- |
-| Codex | `tforge install codex` | `tforge codex` |
-| Freebuff | `tforge install freebuff` | `tforge freebuff` |
-| OpenCode | `tforge install opencode` | `tforge opencode` |
-| Antigravity | `tforge install agy` | `tforge agy` |
+| Codex | `tforge install codex` | `codex` |
+| Freebuff | `tforge install freebuff` | `freebuff` |
+| OpenCode | `tforge install opencode` | `opencode` |
+| Antigravity | `tforge install agy` | `agy` |
 
 The [quick start](https://sehonyt.github.io/termuxforge/) also generates a
-single install command for any of these tools. The longer form `tforge run codex`
-still works.
+single install command for any of these tools. Run the tool by name after installation.
+The launcher handles compatibility settings, patch checks and recovery.
+
+**Already have that command?** TermuxForge preserves it. Use `tforge codex`
+to try the managed build. To switch the command in the same bin directory,
+run `tforge link codex --replace`. This saves the existing command beside
+the link. `tforge uninstall codex` restores it. Substitute the name you need.
+If another directory takes priority, check `type -a codex` and your PATH.
 
 To sign in to Freebuff and start a session, run
 
 ```bash
-tforge freebuff login
-tforge freebuff
+freebuff login
+freebuff
 ```
 
 ## Device support
@@ -89,7 +95,7 @@ Replace `codex` with any package name above. Each new build must pass
 ## Update
 
 Run `tforge update` to refresh the patcher and update all managed CLIs.
-Standalone commands such as `codex` stay separate. If the list is empty,
+Existing standalone installations stay separate. If the list is empty,
 use `tforge setup` to choose a tool. A named update such as
 `tforge update agy` will also install that tool if needed.
 
@@ -98,11 +104,13 @@ manifest also records a digest of the recipe, launcher, relevant runtime
 and release information. Changing a recipe alone triggers a rebuild even
 when the vendor version stays the same. Current builds are skipped.
 
-**Automatic updates** run on normal managed launches at most once every
-six hours. A clean official checkout on main downloads patcher changes
-from GitHub and rebuilds affected tools in the background. This can use
-mobile data. The next launch uses the verified build. Set
-`TFORGE_AUTO_UPDATE=0` to opt out. Rollback pauses automatic reinstallation
+**Automatic updates** run before the first launch of each managed tool,
+then at most once every six hours when you run it. A clean official checkout
+on main checks GitHub for changes. When a patch is available, the launcher
+prints a notice to stderr, applies it, and tests the new build before starting
+the CLI. This may delay startup and use mobile data. If the update fails,
+the launcher checks the installed build and tries to start it.
+Set `TFORGE_AUTO_UPDATE=0` to opt out. Rollback pauses automatic reinstallation
 of that revision until a new revision arrives or you update manually.
 
 After a failure, run `tforge update` again. The updater tries each tool

@@ -24,8 +24,8 @@ export function check(name) {
   }
 }
 
-export function due() {
-  const stamp=join(root,'.last-check')
+export function due(name) {
+  const stamp=name ? join(root,name,'.last-check') : join(root,'.last-check')
   const interval=Number(process.env.TFORGE_UPDATE_INTERVAL??21600)*1000
   return process.env.TFORGE_AUTO_UPDATE!=='0' && Number.isFinite(interval) && interval>=0 &&
     (!fs.existsSync(stamp) || Date.now()-fs.statSync(stamp).mtimeMs>=interval)
@@ -33,17 +33,17 @@ export function due() {
 
 export function update(target='--all',mode='manual') {
   if (target!=='--all' && !names.includes(target)) throw Error('Choose '+names.join(', ')+' or --all')
-  const automatic=mode==='background'
-  if (automatic && !due()) return
+  const automatic=mode==='background' || mode==='launch'
+  if (automatic && !due(mode==='launch'?target:undefined)) return
   const notice=join(root,'.notice')
-  const stamp=join(root,'.last-check')
+  const stamp=mode==='launch'?join(root,target,'.last-check'):join(root,'.last-check')
   if (automatic) fs.writeFileSync(stamp,'')
   const refresh=spawnSync('bash',[join(here,'core/updater/refresh.sh'),here,mode],{stdio:'inherit'})
   if (automatic && refresh.status===3) return
   const ok=refresh.status===0 && spawnSync(process.execPath,
     [join(here,'core/updater/apply.mjs'),target,mode],{stdio:'inherit'}).status===0
   if (!ok) {
-    if (automatic) fs.writeFileSync(notice,'Automatic update failed. Run tforge update for details.\n')
+    if (mode==='background') fs.writeFileSync(notice,'Automatic update failed. Run tforge update for details.\n')
     throw Error('Update incomplete. Fix the error above and retry tforge update.')
   }
   if (!automatic && target==='--all') {
