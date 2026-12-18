@@ -94,9 +94,14 @@ function prepare(name, stage, lib) {
   } else {
     if (name==='freebuff') patch(file)
     if (name==='agy') {
-      const buf = fs.readFileSync(file)
-      patchAccess(buf)
-      fs.writeFileSync(file,buf)
+      const fd = fs.openSync(file,'r+')
+      try {
+        const site = Buffer.alloc(28)
+        const offset = 0x9d2c94c
+        fs.readSync(fd,site,0,site.length,offset-12)
+        patchAccess(site,12)
+        if (fs.writeSync(fd,site,12,8,offset)!==8) throw Error('Short write')
+      } finally { fs.closeSync(fd) }
     }
     fs.chmodSync(file,0o755)
     run('patchelf',['--page-size','65536','--set-interpreter',lib.loader,'--set-rpath',lib.dir,file])
@@ -142,7 +147,12 @@ function manage(cmd,name) {
   const base = join(root,name)
   const state = stateFor(base)
   if (cmd==='uninstall') {
-    remove(base)
+    if (!state.current) throw Error(name + ': no managed installation')
+    for (const id of [state.current,state.previous]) {
+      if (id && /^build-[a-zA-Z0-9]+$/.test(id)) remove(join(base,id))
+    }
+    remove(join(base,'state.json'))
+    console.log(name + ' removed. Configuration and verified downloads retained.')
     return
   }
   if (cmd==='rollback' || cmd==='doctor' || cmd==='locate') {
@@ -175,11 +185,18 @@ function manage(cmd,name) {
 
 function main([cmd='list',name]) {
   if (cmd==='list') {
+    console.log('Package      Catalog      Installed')
     for (const id of names) {
       const base=join(root,id), active=stateFor(base).current
       const version = active ? JSON.parse(fs.readFileSync(join(base,active,'manifest.json'))).version : 'not installed'
       console.log(id.padEnd(12), registry[id].version.padEnd(12), version)
     }
+    return
+  }
+  if (['--help','help','-h'].includes(cmd)) {
+    console.log('tforge list | doctor [package] | run package [args...]')
+    console.log('tforge install|update|repair|rollback|uninstall package')
+    console.log('tforge update --all')
     return
   }
   if (!['install','repair','update','doctor','rollback','uninstall','locate'].includes(cmd))

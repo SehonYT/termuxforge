@@ -30,6 +30,11 @@ jobs:
         with:
           node-version: 22
       - run: sudo apt-get update -qq && sudo apt-get install -y patchelf ripgrep
+      - name: Match Termux patchelf
+        run: |
+          python3 -m venv "$RUNNER_TEMP/elf"
+          "$RUNNER_TEMP/elf/bin/pip" install patchelf==0.19.3.0
+          echo "$RUNNER_TEMP/elf/bin" >> "$GITHUB_PATH"
       - name: Linux ARM64 smoke test
         run: |
           export TFORGE_HOME="$RUNNER_TEMP/forge"
