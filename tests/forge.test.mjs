@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import {activate, archKind, probe} from '../forge.mjs'
+import {activate, archKind, probe, supportedPatchelf} from '../forge.mjs'
 import {patchAccess} from '../antigravity.mjs'
 import {zoneRecord} from '../timezone.mjs'
 
@@ -53,4 +53,34 @@ test('Android timezone index rejects traversal and truncated records', () => {
   assert.equal(zoneRecord(buf,'Etc/UTC').toString(),'TZif')
   assert.throws(()=>zoneRecord(buf,'../secret'))
   assert.throws(()=>zoneRecord(buf.subarray(0,78),'Etc/UTC'))
+})
+
+import {spawnSync} from 'node:child_process'
+import {fileURLToPath} from 'node:url'
+
+test('invalid names and failed rollback leave selected build and user files intact', t => {
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'forge-users-'))
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}))
+  const base=path.join(dir,'agy')
+  fs.mkdirSync(path.join(base,'build-one'),{recursive:true})
+  fs.mkdirSync(path.join(base,'build-two'))
+  fs.writeFileSync(path.join(base,'keep'),'unmanaged')
+  activate(base,'build-one')
+  activate(base,'build-two')
+  const invoke=(...args)=>spawnSync(process.execPath,[
+    fileURLToPath(new URL('../forge.mjs',import.meta.url)),...args
+  ],{env:{...process.env,TFORGE_HOME:dir},encoding:'utf8'})
+  assert.notEqual(invoke('uninstall','../agy').status,0)
+  assert.notEqual(invoke('rollback','agy').status,0)
+  assert.equal(JSON.parse(fs.readFileSync(path.join(base,'state.json'))).current,'build-two')
+  assert.equal(invoke('uninstall','agy').status,0)
+  assert.ok(!fs.existsSync(path.join(base,'build-two')))
+  assert.equal(fs.readFileSync(path.join(base,'keep'),'utf8'),'unmanaged')
+})
+
+test('reject older patchelf builds that break ARM64 startup', () => {
+  assert.equal(supportedPatchelf('patchelf 0.18.0'),false)
+  assert.equal(supportedPatchelf('patchelf 0.19.2'),false)
+  assert.equal(supportedPatchelf('patchelf 0.19.3'),true)
+  assert.equal(supportedPatchelf('patchelf 0.20.0'),true)
 })

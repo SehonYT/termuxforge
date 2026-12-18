@@ -44,6 +44,13 @@ function extract(name, dir) {
   run('tar',['--no-same-owner','-xzf',archive(name),'-C',dir])
 }
 
+export function supportedPatchelf(version) {
+  const match = version.match(/(\d+)\.(\d+)\.(\d+)/)
+  if (!match) return false
+  const [,major,minor,patch] = match.map(Number)
+  return major>0 || minor>19 || (minor===19 && patch>=3)
+}
+
 export function probe(loader) {
   // glibc 2.31 prints its usage with status 127 when given no executable.
   const p = spawnSync(loader,['--list'],{encoding:'utf8',timeout:10000})
@@ -73,10 +80,10 @@ function runtime() {
   return {dir,loader}
 }
 
-function patch(file, codex=false) {
+function patch(file, codex=false, zoneReady=false) {
   const buf = fs.readFileSync(file)
   const sites = patchBuffer(buf,{dynamic:codex})
-  if (codex && path.basename(file)==='codex') patchTimezone(buf)
+  if (zoneReady && path.basename(file)==='codex') patchTimezone(buf)
   console.log(path.basename(file), sites.length, 'compatibility changes')
   fs.writeFileSync(file,buf)
   fs.chmodSync(file,0o755)
@@ -86,11 +93,12 @@ function prepare(name, stage, lib) {
   extract(name,stage)
   const file = join(stage,registry[name].binary)
   if (name==='codex') {
-    for (const bin of ['codex','codex-code-mode-host','codex-exec-server']) patch(join(stage,'bin',bin),true)
     fs.copyFileSync(read('sh',['-c','command -v rg']),join(stage,'codex-path/rg'))
     fs.chmodSync(join(stage,'codex-path/rg'),0o755)
     const zone = spawnSync('getprop',['persist.sys.timezone'],{encoding:'utf8'}).stdout?.trim()
-    if (!writeZone(stage,zone || 'Etc/UTC')) console.warn('No local timezone data available')
+    const zoneReady = writeZone(stage,zone || 'Etc/UTC')
+    if (!zoneReady) console.warn('No local timezone data available')
+    for (const bin of ['codex','codex-code-mode-host','codex-exec-server']) patch(join(stage,'bin',bin),true,zoneReady)
   } else {
     if (name==='freebuff') patch(file)
     if (name==='agy') {
@@ -169,6 +177,10 @@ function manage(cmd,name) {
     return
   }
   archKind(read('uname',['-m']))
+  if (name!=='codex') {
+    const tool = read('patchelf',['--version'])
+    if (!supportedPatchelf(tool)) throw Error('Update patchelf to 0.19.3 or newer with pkg upgrade patchelf')
+  }
   const lib = runtime()
   mkdir(base)
   const stage = fs.mkdtempSync(join(base,'build-'))

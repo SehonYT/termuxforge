@@ -14,7 +14,8 @@ case "$name/${1:-}" in
     exec node "$dir/forge.mjs" update "$name" ;;
 esac
 prefix=${PREFIX:-/data/data/com.termux/files/usr}
-export TMPDIR="${TMPDIR:-$prefix/tmp}"
+[[ -d "$prefix/bin" ]] || prefix=/usr
+if [[ -z ${TMPDIR:-} && -d $prefix/tmp ]]; then export TMPDIR="$prefix/tmp"; fi
 export PATH="$prefix/bin:$PATH"
 if [[ -f $prefix/etc/tls/cert.pem ]]; then
   export SSL_CERT_FILE="$prefix/etc/tls/cert.pem" SSL_CERT_DIR="$prefix/etc/tls"
