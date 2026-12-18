@@ -88,11 +88,26 @@ Replace `codex` with any package name above. Each new build must pass
 
 ## Update
 
-Run `tforge update` to refresh a clean official checkout on main and rebuild
-installed tools. Use `tforge update agy` for just Antigravity. The
-[catalog](registry.json) pins tested releases. Normal launches check for
-catalog changes in the background every six hours and show a notice on a
-later launch. Set `TFORGE_AUTO_UPDATE=0` to disable the check.
+Run `tforge update` to refresh the patcher and update all managed CLIs.
+Standalone commands such as `codex` stay separate. If the list is empty,
+use `tforge setup` to choose a tool. A named update such as
+`tforge update agy` will also install that tool if needed.
+
+Each tool has a `patchVersion` in the [catalog](registry.json). The installed
+manifest also records a digest of the recipe, launcher, relevant runtime
+and release information. Changing a recipe alone triggers a rebuild even
+when the vendor version stays the same. Current builds are skipped.
+
+**Automatic updates** run on normal managed launches at most once every
+six hours. A clean official checkout on main downloads patcher changes
+from GitHub and rebuilds affected tools in the background. This can use
+mobile data. The next launch uses the verified build. Set
+`TFORGE_AUTO_UPDATE=0` to opt out. Rollback pauses automatic reinstallation
+of that revision until a new revision arrives or you update manually.
+
+After a failure, run `tforge update` again. The updater tries each tool
+independently and keeps the last working build when a candidate fails.
+Use `tforge repair NAME` to force a rebuild with the local recipes.
 
 Before launch, TermuxForge checks required files. If a build is incomplete,
 it tests the previous build and restores it if possible. Otherwise it
@@ -117,7 +132,7 @@ for the new manifest. Freebuff setup needs npm and may need network access.
 - Inspect [package recipes and launchers](packages), [runtime patches](runtime), [DNS, ELF and timezone helpers](shared), and [installation and recovery](core).
 - Set `NO_COLOR=1` for plain terminal output.
 
-Run `node --test tests/*.test.mjs` and `bash tests/installer.sh` for offline tests.
+Run `node --test tests/*.test.mjs`, `bash tests/installer.sh` and `bash tests/updates.sh` for offline tests.
 These checks cover startup. Sign-in and model responses require separate testing.
 
 ## License

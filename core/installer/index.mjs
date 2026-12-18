@@ -1,3 +1,4 @@
+import {patchId} from '../updater/version.mjs'
 import {packageTitle,step,ready} from './ui.mjs'
 import fs from 'node:fs'
 import {packages} from '../../packages/index.mjs'
@@ -9,6 +10,7 @@ import {verify} from '../diagnostics/index.mjs'
 import {activate} from '../recovery/state.mjs'
 
 export function install(base,name) {
+  const revision=patchId(name)
   archKind(read('uname',['-m']))
   if (name!=='codex' && !supportedPatchelf(read('patchelf',['--version'])))
     throw Error('Update patchelf to 0.19.3 or newer with pkg upgrade patchelf')
@@ -35,7 +37,7 @@ export function install(base,name) {
       const {size,mtimeMs}=fs.statSync(file)
       libraries[item]={size,mtimeMs,sha256:digest(file)}
     }
-    const manifest={version,binary,files,lib,libraries,sha256:files[binary].sha256,...extra}
+    const manifest={version,patchId:revision,binary,files,lib,libraries,sha256:files[binary].sha256,...extra}
     fs.writeFileSync(join(stage,'manifest.json'),JSON.stringify(manifest))
     step(3,'Test launcher and tools')
     verify(stage,name)

@@ -2,11 +2,6 @@
 set -eu
 dir="$(dirname "$(realpath "${BASH_SOURCE[0]}")")"
 unset LD_PRELOAD LD_LIBRARY_PATH LD_DEBUG LD_AUDIT LD_BIND_NOW
-source "$dir/core/updater/refresh.sh"
-if [[ ${1:-} == update ]]; then
-  refresh_catalog
-  [[ $# -gt 1 ]] || set -- update --all
-fi
 if [[ ${1:-} == setup ]]; then
 blue='' mint='' reset='' bold=''
 if [[ -t 1 && -z ${NO_COLOR+x} && ${TERM:-dumb} != dumb ]]; then
@@ -63,7 +58,6 @@ name=${1:?Usage: tforge run PACKAGE [args...]}
 shift
 case "$name/${1:-}" in
   agy/update|opencode/upgrade|codex/update|freebuff/update)
-    refresh_catalog
     exec node "$dir/forge.mjs" update "$name" ;;
 esac
 node "$dir/forge.mjs" ensure "$name" >&2

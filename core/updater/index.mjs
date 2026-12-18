@@ -1,6 +1,6 @@
 import fs from 'node:fs'
-import {execFileSync} from 'node:child_process'
-import {join,root,mkdir,registry,names} from '../config.mjs'
+import {execFileSync,spawnSync} from 'node:child_process'
+import {join,root,here,registry,names} from '../config.mjs'
 
 const sources={
   codex:['https://releases.openai.com/codex/channels/latest',d=>d.tag_name?.replace(/^rust-v/,'')],
@@ -24,16 +24,30 @@ export function check(name) {
   }
 }
 
-// Only compare catalog versions in the background. Never execute a remote script
-// or switch to an upstream version without a reviewed compatibility recipe.
-export function background() {
-  mkdir(root)
+export function due() {
   const stamp=join(root,'.last-check')
   const interval=Number(process.env.TFORGE_UPDATE_INTERVAL??21600)*1000
-  if (!Number.isFinite(interval) || interval<0) return
-  if (fs.existsSync(stamp) && Date.now()-fs.statSync(stamp).mtimeMs<interval) return
-  fs.writeFileSync(stamp,'')
-  const latest=fetchJson('https://raw.githubusercontent.com/SehonYT/termuxforge/main/registry.json')
-  const changes=names.filter(id=>latest[id]?.hash && latest[id].hash!==registry[id].hash && fs.existsSync(join(root,id,'state.json')))
-  if (changes.length) fs.writeFileSync(join(root,'.notice'),'Catalog update available for '+changes.join(', ')+'. Run tforge update --all.\n')
+  return process.env.TFORGE_AUTO_UPDATE!=='0' && Number.isFinite(interval) && interval>=0 &&
+    (!fs.existsSync(stamp) || Date.now()-fs.statSync(stamp).mtimeMs>=interval)
+}
+
+export function update(target='--all',mode='manual') {
+  if (target!=='--all' && !names.includes(target)) throw Error('Choose '+names.join(', ')+' or --all')
+  const automatic=mode==='background'
+  if (automatic && !due()) return
+  const notice=join(root,'.notice')
+  const stamp=join(root,'.last-check')
+  if (automatic) fs.writeFileSync(stamp,'')
+  const refresh=spawnSync('bash',[join(here,'core/updater/refresh.sh'),here,mode],{stdio:'inherit'})
+  if (automatic && refresh.status===3) return
+  const ok=refresh.status===0 && spawnSync(process.execPath,
+    [join(here,'core/updater/apply.mjs'),target,mode],{stdio:'inherit'}).status===0
+  if (!ok) {
+    if (automatic) fs.writeFileSync(notice,'Automatic update failed. Run tforge update for details.\n')
+    throw Error('Update incomplete. Fix the error above and retry tforge update.')
+  }
+  if (!automatic && target==='--all') {
+    fs.writeFileSync(stamp,'')
+    fs.rmSync(notice,{force:true})
+  }
 }

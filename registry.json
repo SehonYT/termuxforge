@@ -3,24 +3,28 @@
     "version": "0.179.0",
     "url": "https://releases.openai.com/codex/releases/0.179.0/codex-package-aarch64-unknown-linux-musl.tar.gz",
     "hash": "2e03124a73bd05e332fca1d82beccdcdc05890ec3629fba919aa4044bec7d179",
+    "patchVersion": 1,
     "binary": "bin/codex"
   },
   "freebuff": {
     "version": "0.2.39",
     "url": "https://codebuff.com/api/releases/download/0.2.39/freebuff-linux-arm64.tar.gz",
     "hash": "812dd8bf7d75dedea5b663e60addc8a816320be9da085e106e0a27228a8bf61c",
+    "patchVersion": 1,
     "binary": "freebuff"
   },
   "opencode": {
     "version": "2.6.4",
     "url": "https://registry.npmjs.org/@opencode/cli-linux-arm64/-/cli-linux-arm64-2.6.4.tgz",
     "hash": "81ccd3a92c8471855439c63f19a0d31fca79b3bb18ad10b28943324a128d30a032467a164344071b15ccdd11bfd76e8d998e8dc8a953b56f5a92c59b78841930",
+    "patchVersion": 1,
     "binary": "package/bin/opencode"
   },
   "agy": {
     "version": "1.6.0",
     "url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.0-6289397793030144/linux-arm/cli_linux_arm64.tar.gz",
     "hash": "ca6f71b519e4d00c010dc15895c49eddf51cd7701cd2a8c2629b2fa29d5e5f383600988d18f240531cf4318561315e2f133e51cb92d6e7b28043a152de8a4564",
+    "patchVersion": 1,
     "binary": "antigravity"
   },
   "libc": {

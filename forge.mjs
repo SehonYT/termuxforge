@@ -7,7 +7,8 @@ import {archKind,probe,supportedPatchelf} from './core/architecture/index.mjs'
 import {verify,intact} from './core/diagnostics/index.mjs'
 import {activate,stateFor} from './core/recovery/state.mjs'
 import {current,recover} from './core/recovery/index.mjs'
-import {check,background} from './core/updater/index.mjs'
+import {patchId} from './core/updater/version.mjs'
+import {check,due,update} from './core/updater/index.mjs'
 import {runtime} from './runtime/glibc/index.mjs'
 
 export {activate,archKind,probe,supportedPatchelf}
@@ -35,7 +36,7 @@ function manage(cmd,name) {
       return
     }
     verify(stage,name)
-    if (cmd==='rollback') activate(base,build)
+    if (cmd==='rollback') activate(base,build,patchId(name))
     return
   }
   if (cmd==='ensure') return recover(base,name,install)
@@ -43,7 +44,7 @@ function manage(cmd,name) {
 }
 
 function main([cmd='list',name]) {
-  if (cmd==='background') return background()
+  if (cmd==='background' && !due()) return
   if (cmd==='check') return check(name)
   if (cmd==='ensure') {
     if (!names.includes(name)) throw Error('Unknown package')
@@ -56,7 +57,10 @@ function main([cmd='list',name]) {
       const base=join(root,id), active=stateFor(base).current
       let version
       if (active) {
-        try { version=JSON.parse(fs.readFileSync(join(base,active,'manifest.json'))).version }
+        try {
+          const m=JSON.parse(fs.readFileSync(join(base,active,'manifest.json')))
+          version=m.version+' '+(m.patchId===patchId(id)?'p'+registry[id].patchVersion:'update available')
+        }
         catch { version='repair needed' }
       }
       row(id,registry[id].version,version)
@@ -67,10 +71,10 @@ function main([cmd='list',name]) {
     console.log('tforge setup | list | doctor [package | --report]')
     console.log('tforge [run] package [args...]')
     console.log('tforge install|update|repair|rollback|uninstall package')
-    console.log('tforge check [package] | update --all')
+    console.log('tforge check [package] | update [package | --all]')
     return
   }
-  if (!['ensure','install','repair','update','doctor','rollback','uninstall','locate'].includes(cmd))
+  if (!['background','ensure','install','repair','update','doctor','rollback','uninstall','locate'].includes(cmd))
     throw Error('Commands: list, install, run, doctor, repair, update, rollback, uninstall')
   if (cmd==='locate') return manage(cmd,name)
   mkdir(root)
@@ -89,8 +93,8 @@ function main([cmd='list',name]) {
       console.log(archKind(read('uname',['-m'])), process.arch, 'Node')
       runtime()
       console.log('ARM64 execution OK')
-    } else if (cmd==='update' && name==='--all') {
-      for (const id of names) if (stateFor(join(root,id)).current) manage(cmd,id)
+    } else if (cmd==='update' || cmd==='background') {
+      update(cmd==='background'?'--all':name,cmd)
     } else manage(cmd,name)
   } finally { remove(lock) }
 }
