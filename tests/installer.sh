@@ -36,6 +36,23 @@ test ! -e "$TFORGE_HOME"
 git -C source commit --allow-empty -qm next
 bash < source/install.sh
 test "$(git -C source rev-parse HEAD)" = "$(git -C "$HOME/termuxforge" rev-parse HEAD)"
+# Record requests at the Node boundary without fetching a vendor binary.
+mkdir "$tmp/mock"
+cat > "$tmp/mock/node" <<'MOCK'
+printf '%s\n' "$*" >> "$HOME/requests"
+MOCK
+chmod +x "$tmp/mock/node"
+(
+  export PATH="$tmp/mock:$PATH"
+  printf 'q\n' | bash "$PREFIX/bin/tforge" setup
+  printf '1\nn\n' | bash "$PREFIX/bin/tforge" setup
+  test ! -e "$HOME/requests"
+  printf '2\ny\n' | bash "$PREFIX/bin/tforge" setup
+  grep -q 'forge.mjs install freebuff$' "$HOME/requests"
+  bash -s -- --install agy < source/install.sh
+  grep -q 'forge.mjs install agy$' "$HOME/requests"
+  if bash -s -- --install invalid < source/install.sh; then exit 1; fi
+)
 echo local > "$HOME/termuxforge/local"
 if bash < source/install.sh; then exit 1; fi
 grep -qx local "$HOME/termuxforge/local"

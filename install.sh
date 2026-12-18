@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install TermuxForge only. A CLI download requires a separate tforge command.
+# Default to the patcher only. Download a CLI only after an explicit choice.
 set -eu
 installer_source=${BASH_SOURCE[0]:-}
 repo=https://github.com/SehonYT/termuxforge.git
@@ -22,7 +22,7 @@ bootstrap() {
   else
     git clone --depth 1 --branch main "$repo" "$dir" </dev/null
   fi
-  exec bash "$dir/install.sh" </dev/null
+  exec bash "$dir/install.sh" "$@" </dev/null
 }
 
 install_patcher() {
@@ -57,24 +57,34 @@ install_patcher() {
   else
     ln -s "$dir/tforge" "$dest"
   fi
+  if [[ ${2:-} == --interactive ]]; then
+    exec bash "$dest" setup </dev/tty
+  fi
+  if [[ ${2:-} == --install ]]; then
+    exec bash "$dest" install "$3"
+  fi
   bash "$dest" list
   echo 'TermuxForge is ready. No CLI was downloaded.'
-  echo 'Choose a package with tforge install NAME, then use tforge run NAME.'
+  echo 'Run tforge setup to choose a CLI, or tforge help for commands.'
 }
 
 main() {
+  case "$#:${1:-}:${2:-}" in
+    0::|1:--interactive:|2:--install:codex|2:--install:freebuff|2:--install:opencode|2:--install:agy) ;;
+    *) fail 'Usage: bash install.sh [--interactive | --install codex|freebuff|opencode|agy]' ;;
+  esac
   command -v pkg >/dev/null || fail 'Run this installer in Termux.'
   if [[ -z "$installer_source" ]]; then
-    bootstrap
+    bootstrap "$@"
   else
     local dir
     dir=$(cd "$(dirname "$installer_source")" && pwd -P)
     if [[ -f "$dir/forge.mjs" && -f "$dir/tforge" ]]; then
-      install_patcher "$dir"
+      install_patcher "$dir" "$@"
     else
-      bootstrap
+      bootstrap "$@"
     fi
   fi
 }
 
-main
+main "$@"

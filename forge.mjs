@@ -181,18 +181,21 @@ function manage(cmd,name) {
     const tool = read('patchelf',['--version'])
     if (!supportedPatchelf(tool)) throw Error('Update patchelf to 0.19.3 or newer with pkg upgrade patchelf')
   }
+  console.log('[1/4] Checking ARM64 runtime')
   const lib = runtime()
   mkdir(base)
   const stage = fs.mkdtempSync(join(base,'build-'))
   try {
+    console.log('[2/4] Verifying and patching ' + name + ' ' + registry[name].version)
     prepare(name,stage,lib)
+    console.log('[3/4] Testing startup')
     verify(stage)
   } catch (error) {
     remove(stage)
     throw error
   }
   activate(base,path.basename(stage))
-  console.log(name + ' ready. Run tforge run ' + name)
+  console.log('[4/4] Ready. Run tforge ' + name)
 }
 
 function main([cmd='list',name]) {
@@ -206,7 +209,8 @@ function main([cmd='list',name]) {
     return
   }
   if (['--help','help','-h'].includes(cmd)) {
-    console.log('tforge list | doctor [package] | run package [args...]')
+    console.log('tforge setup | list | doctor [package | --report]')
+    console.log('tforge [run] package [args...]')
     console.log('tforge install|update|repair|rollback|uninstall package')
     console.log('tforge update --all')
     return

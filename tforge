@@ -2,6 +2,49 @@
 set -eu
 dir="$(dirname "$(realpath "${BASH_SOURCE[0]}")")"
 unset LD_PRELOAD LD_LIBRARY_PATH LD_DEBUG LD_AUDIT LD_BIND_NOW
+if [[ ${1:-} == setup ]]; then
+  printf '\n  TermuxForge   /   Choose a CLI\n\n'
+  printf '  1   Codex\n  2   Freebuff\n  3   OpenCode\n  4   Antigravity\n  q   Keep only the patcher\n\n'
+  printf 'Selection [q] '
+  read -r choice || exit 0
+  case "$choice" in
+    1) name=codex ;;
+    2) name=freebuff ;;
+    3) name=opencode ;;
+    4) name=agy ;;
+    q|Q|"") exit 0 ;;
+    *) echo 'Choose 1–4 or q.' >&2; exit 2 ;;
+  esac
+  printf 'Download and patch %s? [y/N] ' "$name"
+  read -r confirm || exit 0
+  case "$confirm" in y|Y|yes|Yes) exec node "$dir/forge.mjs" install "$name" ;; *) exit 0 ;; esac
+fi
+if [[ ${1:-} == doctor && ${2:-} == --report ]]; then
+  status=0
+  check() {
+    local label="$1"
+    shift
+    if "$@" </dev/null >/dev/null 2>&1; then
+      printf '[ok]   %s\n' "$label"
+    else
+      printf '[fail] %s\n' "$label"
+      status=1
+    fi
+  }
+  echo 'TermuxForge / local checks'
+  check 'Patcher and catalog' node "$dir/forge.mjs" list
+  dependencies() {
+    local tool
+    for tool in curl tar dpkg-deb sha256sum sha512sum rg; do
+      command -v "$tool" || return 1
+    done
+  }
+  check 'Download tools' dependencies
+  check 'ELF patcher' patchelf --version
+  check 'ARM64 runtime' node "$dir/forge.mjs" doctor
+  exit "$status"
+fi
+case "${1:-}" in codex|freebuff|opencode|agy) set -- run "$@" ;; esac
 if [[ ${1:-} != run ]]; then
   exec node "$dir/forge.mjs" "$@"
 fi

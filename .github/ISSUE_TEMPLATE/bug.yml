@@ -1,0 +1,23 @@
+name: Installation or launch problem
+description: Report a problem with a TermuxForge command
+body:
+  - type: dropdown
+    id: tool
+    attributes:
+      label: Which tool is affected?
+      options: [TermuxForge, Codex, Freebuff, OpenCode, Antigravity]
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What happened?
+      description: Include the command, expected result and a short error. Remove names, tokens and private paths.
+    validations:
+      required: true
+  - type: textarea
+    id: checks
+    attributes:
+      label: Local checks
+      description: Review the output of tforge doctor --report before posting. Never upload account files or full logs.
+      render: text

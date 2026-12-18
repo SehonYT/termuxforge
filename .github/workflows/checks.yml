@@ -44,6 +44,6 @@ jobs:
           bash tforge doctor
           failed=0
           for name in codex freebuff opencode agy; do
-            bash tforge install "$name" && bash tforge run "$name" --version || failed=1
+            bash tforge install "$name" && bash tforge "$name" --version || failed=1
           done
           exit "$failed"

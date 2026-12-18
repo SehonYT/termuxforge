@@ -1,113 +1,115 @@
+<img src="docs/mark.svg" width="68" alt="TermuxForge logo">
+
 # TermuxForge
 
-TermuxForge is a local compatibility patcher for Codex, Freebuff, OpenCode
-and Antigravity on ARM Android. This repository contains **no vendor CLI
-binaries**. The installer sets up the patcher and missing Termux dependencies.
+[![Checks](https://github.com/SehonYT/termuxforge/actions/workflows/checks.yml/badge.svg)](https://github.com/SehonYT/termuxforge/actions/workflows/checks.yml)
+[![Release](https://img.shields.io/github/v/release/SehonYT/termuxforge)](https://github.com/SehonYT/termuxforge/releases)
+[![License](https://img.shields.io/badge/license-MIT-274cf2)](LICENSE)
+[![Platform](https://img.shields.io/badge/Termux-ARM64-ccfb96)](#device-support)
 
-## Install the patcher
+**Run Codex, Freebuff, OpenCode and Antigravity in Termux.** No root, proot or emulation required.
 
-Run this in Termux. [Review the installer](install.sh) before running it.
+[Quick start](https://sehonyt.github.io/termuxforge/) · [Install](#install-or-repair) · [Choose a CLI](#choose-a-cli) · [Troubleshooting](#troubleshooting) · [Changelog](CHANGELOG.md)
+
+## Install or repair
+
+Paste this into Termux. If you don’t have curl, run `pkg install curl` first.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/SehonYT/termuxforge/main/install.sh | bash
 ```
 
-If curl is missing, run `pkg install curl` first. The installer clones the
-source into `~/termuxforge` and links `tforge` on your PATH. Keep the checkout.
-Repeat the same command to update the patcher or retry an interrupted setup.
-For a manual checkout, run `bash install.sh` from the repository.
+**This installs the patcher only.** The [installer](install.sh) sets up
+`tforge` and its dependencies. You choose which CLIs to download. Each
+release comes from its upstream source and is verified and patched on your
+device. Existing commands and sign-ins stay in place.
+
+If setup stops halfway, repeat the command. Keep `~/termuxforge` because
+the launcher uses it.
 
 ## Choose a CLI
 
-`tforge list` shows the catalog offline. `tforge doctor` downloads the shared
-runtime and checks ARM64 execution. Only when you install a tool does
-TermuxForge download that CLI from its upstream release, verify its checksum,
-and patch a separate local copy. Existing CLI commands stay in place.
+Run `tforge setup` for a numbered menu. You can leave without downloading anything.
 
-Use patchelf 0.19.3 or newer for glibc tools. Older builds caused startup
-crashes in ARM64 testing. Run `pkg upgrade patchelf` if needed.
-Choose a tool, then run it from your project directory.
+<img src="docs/setup.gif" width="490" alt="TermuxForge setup menu showing four CLIs and a confirmation before downloading Freebuff">
+
+For guided setup from a fresh Termux session, use
 
 ```bash
-tforge install codex
-tforge run codex --version
-tforge run codex
+curl -fsSL https://raw.githubusercontent.com/SehonYT/termuxforge/main/install.sh | bash -s -- --interactive
 ```
 
-| Tool | Catalog version | Install | Start |
-| --- | --- | --- | --- |
-| Codex | 0.179.0 | `tforge install codex` | `tforge run codex` |
-| Freebuff | 0.2.39 | `tforge install freebuff` | `tforge run freebuff` |
-| OpenCode | 2.6.4 | `tforge install opencode` | `tforge run opencode` |
-| Antigravity | 1.6.0 | `tforge install agy` | `tforge run agy` |
+Or install a single tool from the table. Start it in your project directory.
 
-Sign in using the CLI's own prompts. The CLIs use their normal account
-and project settings. TermuxForge manages only the downloaded builds.
-Freebuff runs directly without the separate npm launcher.
+| CLI | Install | Start |
+| --- | --- | --- |
+| Codex | `tforge install codex` | `tforge codex` |
+| Freebuff | `tforge install freebuff` | `tforge freebuff` |
+| OpenCode | `tforge install opencode` | `tforge opencode` |
+| Antigravity | `tforge install agy` | `tforge agy` |
 
-## Which phones work?
+The [quick start](https://sehonyt.github.io/termuxforge/) also generates a
+single install command for any of these tools. The longer form `tforge run codex`
+still works.
 
-- **32-bit Termux with a 64-bit ARM kernel** — tested locally. An `armv8l`
-  shell can run these tools when the ARM64 execution check passes.
-- **64-bit ARM Termux** — uses the same packages. A separate Linux ARM64
-  runner checks startup. Android versions and vendor restrictions can differ.
-- **32-bit-only kernels and CPUs** — the upstream packages here require
-  ARM64. The installer cannot convert these executables to ARM32.
-- Intel and other architectures are outside the current catalog.
-
-No root, proot, or emulation is required. Keep enough free space for the
-archive, extracted files and a previous build. Allow several GB for all four.
-
-## Maintain an installation
+To sign in to Freebuff and start a session, run
 
 ```bash
-tforge list
-tforge doctor agy
-tforge repair agy
-tforge rollback agy
-tforge uninstall agy
+tforge freebuff login
+tforge freebuff
 ```
 
-Install and repair rebuild from verified archives. The manager checks
-`--version` and `--help` before switching builds. Rollback switches to the
-previous build after verifying it. Uninstall keeps the download cache and
-the tool's own settings. These operations do not undo changes made by a CLI
-to its own configuration.
+## Device support
 
-To update the catalog, pull the checkout first. Review changes and run
-the update command to rebuild installed packages at the catalog versions.
+| Environment | Support |
+| --- | --- |
+| 32-bit Termux on a 64-bit ARM kernel | Tested with all four CLIs |
+| 64-bit ARM Termux | Uses the same builds. Startup tested on ARM64 Linux |
+| ARM32-only kernel or CPU | These releases require ARM64 |
+| Intel or AMD | Currently unsupported |
 
-```bash
-git -C ~/termuxforge pull --ff-only
-tforge update --all
-```
+Run `tforge doctor` to check actual ARM64 execution. This downloads the
+shared runtime on first use. A shell reporting `armv8l` can still pass.
 
-Use `tforge update opencode` to rebuild only OpenCode. Upstream versions
-are pinned so a new release cannot silently receive a patch intended for a
-different binary. If a CLI replaces itself, run `tforge repair` with its name.
+## Check and recover
 
-## Runtime and privacy
+| Command | What it does |
+| --- | --- |
+| `tforge list` | Show catalog and installed versions offline |
+| `tforge doctor --report` | Check the runtime and print fixed pass/fail labels for a bug report |
+| `tforge doctor codex` | Verify the installed binary and test startup |
+| `tforge repair codex` | Rebuild from a verified archive |
+| `tforge rollback codex` | Switch back to the previous working build |
+| `tforge uninstall codex` | Remove managed builds and keep settings and downloads |
 
-- The default installation directory is `~/.local/share/termuxforge`.
-  Set `TFORGE_HOME` to a separate private directory to isolate test builds.
-- A session-local HTTP/CONNECT proxy listens on a random loopback port
-  so Termux can handle DNS. Set `TFORGE_PROXY=0` to disable it.
-- Codex reads Android's timezone data at install time. Run
-  `tforge repair codex` after changing zones. The toolkit does not grant
-  sandbox capabilities that Android lacks.
-- Startup checks do not test account access, model responses or all commands.
-  Review and redact errors before posting logs. Never upload your CLI home directory.
+Replace `codex` with any package name above. Each new build must pass
+`--version` and `--help` before it becomes active.
 
-## Development
+## Update
 
-Run `node --test tests/*.test.mjs` for the offline tests. The release
-catalog in [registry.json](registry.json) records the source URLs and
-expected SHA-256 or SHA-512 digests. Codex uses a musl build. The other
-tools use a private patched glibc runtime from
-[freebuff-native](https://github.com/SehonYT/freebuff-native) and Debian
-glibc 2.31. Antigravity uses the Linux ARM64 distribution from
-[Google's installer](https://antigravity.google/docs/getting-started/).
+Repeat the installer command to refresh the patcher and catalog. Then run
+`tforge update --all` to rebuild installed tools, or `tforge update agy` to
+update only Antigravity. The [catalog](registry.json) pins tested releases.
 
-This is an independent community project. Toolkit source is covered by
-the [MIT license](LICENSE). Downloaded software retains its own terms.
-No vendor CLI binaries or user configurations are included in this repository.
+## Troubleshooting
+
+- **Command missing** — reopen Termux and repeat the installer.
+- **Local changes** — run `git -C ~/termuxforge status` and save your edits before updating.
+- **Old patchelf** — run `pkg upgrade patchelf`. The glibc tools need version 0.19.3 or newer.
+- **Storage** — leave room for the download, extracted CLI and previous build. All four together can use several GB.
+- **Still stuck?** [Open an issue](https://github.com/SehonYT/termuxforge/issues/new/choose) with the failed command and a short error. Remove private paths, credentials and account details.
+
+## How it works
+
+- Managed builds live in `~/.local/share/termuxforge`. Set `TFORGE_HOME` to use another private directory.
+- A local HTTP/CONNECT proxy handles DNS on a random loopback port during a session. Set `TFORGE_PROXY=0` to disable it.
+- Codex uses musl and reads Android’s time zone at install time. Run `tforge repair codex` after changing zones.
+- The other CLIs use a private glibc runtime from [Freebuff Native](https://github.com/SehonYT/freebuff-native) and Debian. Freebuff runs directly without its npm launcher.
+
+Run `node --test tests/*.test.mjs` and `bash tests/installer.sh` for offline tests.
+These checks cover startup. Sign-in and model responses require separate testing.
+
+## License
+
+[MIT](LICENSE) for the toolkit. This independent project distributes no vendor
+CLI binaries. Downloaded tools and runtimes retain their own licenses.
