@@ -4,8 +4,8 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import {activate, archKind, probe, supportedPatchelf} from '../forge.mjs'
-import {patchAccess} from '../antigravity.mjs'
-import {zoneRecord} from '../timezone.mjs'
+import {patchAccess} from '../packages/antigravity/patch.mjs'
+import {zoneRecord} from '../shared/timezone/android.mjs'
 
 test('ARM32 userland is a candidate, never proof of 64-bit execution', () => {
   for (const cpu of ['armv7l','armv8l','arm']) assert.equal(archKind(cpu),'ARM32 shell')
@@ -83,4 +83,47 @@ test('reject older patchelf builds that break ARM64 startup', () => {
   assert.equal(supportedPatchelf('patchelf 0.19.2'),false)
   assert.equal(supportedPatchelf('patchelf 0.19.3'),true)
   assert.equal(supportedPatchelf('patchelf 0.20.0'),true)
+})
+
+import {original,replacement,patchDns} from '../packages/freebuff/patch.mjs'
+import {recover} from '../core/recovery/index.mjs'
+
+test('local Codex sessions avoid the daemon and keep all arguments',()=>{
+  const launcher=fileURLToPath(new URL('../packages/codex/launch.sh',import.meta.url))
+  function launch(args,flag='0') {
+    const r=spawnSync('bash',['-c',
+      'bin=/missing/bin/codex; source "$launcher"; printf "%s\\n" "$@"',
+      'test',...args],{encoding:'utf8',env:{...process.env,launcher,CODEX_USE_DAEMON:flag}})
+    assert.equal(r.status,0,r.stderr)
+    return r.stdout.trimEnd().split('\n')
+  }
+  for (const args of [[],['resume','--last'],['fork','one two'],['--','--remote']])
+    assert.deepEqual(launch(args),['--no-daemon',...args])
+  for (const args of [['app-server'],['--remote=ws://localhost'],['--no-daemon','resume'],['--version']])
+    assert.deepEqual(launch(args),args)
+  assert.deepEqual(launch(['resume'],'1'),['resume'])
+})
+
+test('Freebuff changes exactly one known resolver and rejects malformed answers',async()=>{
+  const buf=Buffer.from('a'+original+'z')
+  patchDns(buf)
+  assert.equal(buf.toString().slice(1,-1).trimEnd(),replacement)
+  assert.throws(()=>patchDns(buf))
+  assert.throws(()=>patchDns(Buffer.from(original+original)))
+  const resolve=Function('Bun','let o$A; return '+replacement)({
+    spawnSync:([,,host])=>({stdout:Buffer.from(host==='localhost'?'["127.0.0.1","::1"]':'')})
+  })
+  assert.deepEqual(await resolve('localhost'),['127.0.0.1','::1'])
+  await assert.rejects(resolve('missing.invalid'))
+})
+
+test('a failed repair keeps the selection and can be retried',t=>{
+  const base=fs.mkdtempSync(path.join(os.tmpdir(),'repair-'))
+  t.after(()=>fs.rmSync(base,{recursive:true}))
+  activate(base,'build-broken')
+  const state=()=>JSON.parse(fs.readFileSync(path.join(base,'state.json')))
+  assert.throws(()=>recover(base,'codex',()=>{throw Error('offline')}),/offline/)
+  assert.equal(state().current,'build-broken')
+  recover(base,'codex',()=>activate(base,'build-rebuilt'))
+  assert.equal(state().current,'build-rebuilt')
 })

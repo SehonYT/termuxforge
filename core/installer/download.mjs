@@ -1,0 +1,21 @@
+import fs from 'node:fs'
+import {join,cache,mkdir,remove,registry,run,digest} from '../config.mjs'
+
+export function archive(name) {
+  const {hash,url} = registry[name]
+  const file = join(cache, name + '-' + hash.slice(0,16) + '.tgz')
+  mkdir(cache)
+  if (fs.existsSync(file) && digest(file,hash.length) === hash) return file
+  const tmp = file + '.part'
+  try {
+    run('curl',['-fL',process.stderr.isTTY?'--progress-bar':'-sS','--proto','=https','--proto-redir','=https','--retry','3',
+      '--connect-timeout','20','--max-time','1800','-o',tmp,url])
+    if (digest(tmp,hash.length) !== hash) throw Error(name + ' checksum mismatch')
+    fs.renameSync(tmp,file)
+  } finally { remove(tmp) }
+  return file
+}
+
+export function extract(name, dir) {
+  run('tar',['--no-same-owner','-xzf',archive(name),'-C',dir])
+}

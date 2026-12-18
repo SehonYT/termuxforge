@@ -274,7 +274,7 @@ export function patchBuffer(buf, opts = {}) {
       const base = (w & 0xffe0001f) >>> 0;
       if (base !== 0xd2800008 && base !== 0x52800008) continue;
       const nr = (w >>> 5) & 0xffff;
-      if (!STATIC_BLOCKED_NRS.has(nr)) continue;
+      if (!(opts.numbers ?? STATIC_BLOCKED_NRS).has(nr)) continue;
       for (let j = 1; j <= 24 && i + j * 4 + 4 <= end; j++) {
         const at = i + j * 4;
         const next = buf.readUInt32LE(at);

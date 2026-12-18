@@ -8,6 +8,7 @@ mkdir -p "$HOME" "$PREFIX/bin" "$tmp/source"
 export PATH="$PREFIX/bin:$PATH"
 cd "$tmp/source"
 cp "$root"/*.mjs "$root/registry.json" "$root/tforge" .
+cp -R "$root/core" "$root/shared" "$root/packages" "$root/runtime" .
 sed "s|^repo=.*|repo=file://$tmp/source|" "$root/install.sh" > install.sh
 git init -q -b main
 git config user.name Test
@@ -25,7 +26,7 @@ chmod +x "$PREFIX/bin/pkg"
 for cmd in patchelf dpkg-deb; do
   ln -sf "$(type -P bash)" "$PREFIX/bin/$cmd"
 done
-for cmd in bash git node ln dirname realpath mkdir tar curl sha256sum sha512sum; do
+for cmd in bash git node npm ln dirname realpath mkdir tar curl sha256sum sha512sum; do
   ln -s "$(type -P "$cmd")" "$PREFIX/bin/$cmd"
 done
 cd "$tmp"

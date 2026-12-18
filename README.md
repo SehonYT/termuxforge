@@ -75,6 +75,7 @@ shared runtime on first use. A shell reporting `armv8l` can still pass.
 
 | Command | What it does |
 | --- | --- |
+| `tforge check` | Compare catalog versions with upstream releases online |
 | `tforge list` | Show catalog and installed versions offline |
 | `tforge doctor --report` | Check the runtime and print fixed pass/fail labels for a bug report |
 | `tforge doctor codex` | Verify the installed binary and test startup |
@@ -87,12 +88,20 @@ Replace `codex` with any package name above. Each new build must pass
 
 ## Update
 
-Repeat the installer command to refresh the patcher and catalog. Then run
-`tforge update --all` to rebuild installed tools, or `tforge update agy` to
-update only Antigravity. The [catalog](registry.json) pins tested releases.
+Run `tforge update` to refresh a clean official checkout on main and rebuild
+installed tools. Use `tforge update agy` for just Antigravity. The
+[catalog](registry.json) pins tested releases. Normal launches check for
+catalog changes in the background every six hours and show a notice on a
+later launch. Set `TFORGE_AUTO_UPDATE=0` to disable the check.
+
+Before launch, TermuxForge checks required files. If a build is incomplete,
+it tests the previous build and restores it if possible. Otherwise it
+rebuilds from verified downloads. Older installs may need a one-time rebuild
+for the new manifest. Freebuff setup needs npm and may need network access.
 
 ## Troubleshooting
 
+- **Codex app-server socket missing** — TermuxForge starts local sessions with `--no-daemon`, including `resume` and `fork`. [Codex 0.179.0](https://github.com/openai/codex/blob/rust-v0.179.0/codex-rs/uds/src/daemon_directory.rs) requires a fixed `/tmp` directory for the daemon socket. Use `CODEX_USE_DAEMON=1 tforge codex` to try upstream defaults.
 - **Command missing** — reopen Termux and repeat the installer.
 - **Local changes** — run `git -C ~/termuxforge status` and save your edits before updating.
 - **Old patchelf** — run `pkg upgrade patchelf`. The glibc tools need version 0.19.3 or newer.
@@ -104,7 +113,9 @@ update only Antigravity. The [catalog](registry.json) pins tested releases.
 - Managed builds live in `~/.local/share/termuxforge`. Set `TFORGE_HOME` to use another private directory.
 - A local HTTP/CONNECT proxy handles DNS on a random loopback port during a session. Set `TFORGE_PROXY=0` to disable it.
 - Codex uses musl and reads Android’s time zone at install time. Run `tforge repair codex` after changing zones.
-- The other CLIs use a private glibc runtime from [Freebuff Native](https://github.com/SehonYT/freebuff-native) and Debian. Freebuff runs directly without its npm launcher.
+- The other CLIs use a private Debian glibc runtime patched locally. Freebuff uses its verified npm launcher with locked dependencies.
+- Inspect [package recipes and launchers](packages), [runtime patches](runtime), [DNS, ELF and timezone helpers](shared), and [installation and recovery](core).
+- Set `NO_COLOR=1` for plain terminal output.
 
 Run `node --test tests/*.test.mjs` and `bash tests/installer.sh` for offline tests.
 These checks cover startup. Sign-in and model responses require separate testing.

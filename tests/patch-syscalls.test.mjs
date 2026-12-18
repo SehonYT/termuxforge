@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { patchBuffer } from "../patch-syscalls.mjs";
+import { patchBuffer } from "../runtime/musl/patch-syscalls.mjs";
 
 const SVC = 0xd4000001;
 const RET = 0xd65f03c0;

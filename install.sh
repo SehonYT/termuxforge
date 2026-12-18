@@ -5,7 +5,13 @@ installer_source=${BASH_SOURCE[0]:-}
 repo=https://github.com/SehonYT/termuxforge.git
 fail() { printf 'TermuxForge: %s\n' "$*" >&2; exit 1; }
 
+blue='' mint='' reset='' bold=''
+if [[ -t 1 && -z ${NO_COLOR+x} && ${TERM:-dumb} != dumb ]]; then
+  blue=$'\033[1;94m' mint=$'\033[1;92m' bold=$'\033[1m' reset=$'\033[0m'
+fi
+
 bootstrap() {
+  printf '\n  %s❯_%s  TermuxForge  /  Syncing patcher…\n' "$blue" "$reset"
   local dir="$HOME/termuxforge"
   command -v git >/dev/null || pkg install -y git </dev/null
   if [[ -d "$dir/.git" ]]; then
@@ -27,8 +33,10 @@ bootstrap() {
 
 install_patcher() {
   local dir="$1" cmd dest pkgname
+  printf '\n  %s❯_%s  %sTermuxForge%s  /  Install\n\n' "$blue" "$reset" "$bold" "$reset"
+  printf '  %s01%s  Check dependencies\n' "$blue" "$reset"
   local -a missing=()
-  for cmd in node curl tar patchelf rg dpkg-deb sha256sum sha512sum; do
+  for cmd in node npm curl tar patchelf rg dpkg-deb sha256sum sha512sum; do
     command -v "$cmd" >/dev/null && continue
     case "$cmd" in
       node) pkgname=nodejs-lts ;;
@@ -42,10 +50,11 @@ install_patcher() {
   if (( ${#missing[@]} )); then
     pkg install -y "${missing[@]}" </dev/null
   fi
-  for cmd in node curl tar patchelf rg dpkg-deb sha256sum sha512sum; do
+  for cmd in node npm curl tar patchelf rg dpkg-deb sha256sum sha512sum; do
     command -v "$cmd" >/dev/null || fail "Missing dependency: $cmd"
   done
 
+  printf '  %s02%s  Link tforge\n' "$blue" "$reset"
   dest="$HOME/.local/bin/tforge"
   if [[ ":${PATH}:" != *":$HOME/.local/bin:"* ]]; then
     dest="${PREFIX:?Run inside Termux}/bin/tforge"
@@ -64,8 +73,8 @@ install_patcher() {
     exec bash "$dest" install "$3"
   fi
   bash "$dest" list
-  echo 'TermuxForge is ready. No CLI was downloaded.'
-  echo 'Run tforge setup to choose a CLI, or tforge help for commands.'
+  printf '\n  %s✓ Patcher ready%s\n  No CLI was downloaded.\n\n' "$mint" "$reset"
+  printf '  %stforge setup%s   Choose a CLI\n  %stforge help%s    All commands\n\n' "$bold" "$reset" "$bold" "$reset"
 }
 
 main() {
