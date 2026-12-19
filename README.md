@@ -9,7 +9,7 @@
 
 **Run Codex, Freebuff, OpenCode and Antigravity in Termux.** No root, proot or emulation required.
 
-[Quick start](https://sehonyt.github.io/termuxforge/) · [Install](#install-or-repair) · [Choose a CLI](#choose-a-cli) · [Troubleshooting](#troubleshooting) · [Changelog](CHANGELOG.md)
+[Quick start](https://sehonyt.github.io/termuxforge/) · [Code explorer](https://sehonyt.github.io/termuxforge/#map/network) · [Install](#install-or-repair) · [Choose a CLI](#choose-a-cli) · [Troubleshooting](#troubleshooting) · [Changelog](CHANGELOG.md)
 
 ## Install or repair
 
@@ -202,6 +202,7 @@ or `TFORGE_LOGS=0` to disable saving. Interactive CLI sessions are never recorde
 - A local HTTP/CONNECT proxy handles DNS on a random loopback port during a session. Set `TFORGE_PROXY=0` to disable it.
 - Codex uses musl and reads Android’s time zone at install time. Run `tforge repair codex` after changing zones.
 - OpenCode and Antigravity use a private Debian glibc runtime patched locally. On ARM64, Freebuff downloads the original Freebuff Native runtime at a pinned commit, verifies SHA-256 and runs the standalone extractor. The locally patched Debian runtime is the fallback. Freebuff uses its verified npm launcher with locked dependencies.
+- Regenerate the [interactive code map](https://sehonyt.github.io/termuxforge/#map) with `node tools/code-map.mjs` after staging new source files.
 - Inspect [package recipes and launchers](packages), [runtime patches](runtime), [DNS, ELF and timezone helpers](shared), and [installation and recovery](core).
 - Set `NO_COLOR=1` for plain terminal output.
 

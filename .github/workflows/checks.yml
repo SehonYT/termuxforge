@@ -15,6 +15,7 @@ jobs:
       - run: |
           bash -n tforge
           bash -n install.sh
+          node tools/code-map.mjs --check
           git ls-files '*.mjs' | xargs -n1 node --check
           git ls-files '*.sh' | xargs -n1 bash -n
           node --test tests/*.test.mjs packages/*/native/tests/*.test.mjs

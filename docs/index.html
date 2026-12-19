@@ -3,15 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>TermuxForge — Termux installation guide</title>
+  <title>TermuxForge — Termux installation guide and code explorer</title>
   <meta name="description" content="Install Codex, Freebuff, OpenCode and Antigravity in Termux on Android.">
   <link rel="icon" href="mark.svg">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="map.css">
+  <script defer src="code-data.js"></script>
+  <script defer src="map.js"></script>
 </head>
 <body>
 <header>
   <a class="brand" href="./"><img width="36" height="36" src="mark.svg" alt="">TermuxForge</a>
-  <nav><a href="#help">Troubleshooting</a><a href="https://github.com/SehonYT/termuxforge">GitHub ↗</a></nav>
+  <nav><a href="#help">Help</a><a href="#map">Code map</a><a href="https://github.com/SehonYT/termuxforge">GitHub ↗</a></nav>
 </header>
 <main>
   <div class="hero">
@@ -47,6 +50,38 @@
     </div>
   </section>
 
+  <section id="map" aria-labelledby="map-title">
+    <div class="eyebrow">Inside TermuxForge</div>
+    <div class="map-head">
+      <h2 id="map-title">Code explorer<span>.</span></h2>
+      <span id="map-count"></span>
+    </div>
+    <p>Follow an installation from the first command to a working CLI. Choose any file to see what it connects to.</p>
+    <div class="atlas">
+      <div class="map-tools">
+        <button id="overview">Install flow</button>
+        <button id="network">Network</button>
+        <button id="browse">Files</button>
+        <input type="search" id="find" placeholder="Find a file or function…" aria-label="Find a file or function" autocomplete="off">
+      </div>
+      <div id="wheel" hidden></div>
+      <div id="catalog" hidden>
+        <div id="filters" aria-label="Filter files"></div>
+        <div id="matches" aria-live="polite"></div>
+      </div>
+      <div id="diagram">
+        <div id="map-label" aria-live="polite"></div>
+        <div id="board">
+          <svg aria-hidden="true" id="wires"></svg>
+          <div id="columns"></div>
+        </div>
+        <div id="info"></div>
+      </div>
+    </div>
+    <p class="map-caption">The flow shows the main install steps. File views show direct imports, script references and selected runtime links. Dynamically resolved calls may be missing.</p>
+    <noscript><a href="https://github.com/SehonYT/termuxforge">Browse source files on GitHub ↗</a></noscript>
+  </section>
+
   <div class="guide">
     <section>
       <h2>First run</h2>
@@ -68,7 +103,7 @@
 </main>
 <footer><span>Unofficial community project</span><a href="https://github.com/SehonYT/termuxforge/releases">Releases ↗</a></footer>
 <script>
-const buttons = document.querySelectorAll('[aria-pressed]')
+const buttons = document.querySelectorAll('.terminal [aria-pressed]')
 const cmd = document.querySelector('#cmd')
 const copy = document.querySelector('#copy')
 const hint = document.querySelector('#hint')
