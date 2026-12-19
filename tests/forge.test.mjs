@@ -205,3 +205,19 @@ test('native ARM64 and mixed ARM Termux select the same release family', () => {
   for (const arch of ['x86_64','x64']) assert.equal(releaseCpu(arch),'x64')
   assert.throws(()=>releaseCpu('riscv64'),/No native/)
 })
+
+test('a vendor replacement is checked against its archive even after a failed launch',t=>{
+  const base=fs.mkdtempSync(path.join(os.tmpdir(),'swap-'))
+  t.after(()=>fs.rmSync(base,{recursive:true}))
+  const stage=path.join(base,'build-test')
+  fs.mkdirSync(stage)
+  activate(base,'build-test')
+  const file=path.join(stage,'antigravity')
+  fs.writeFileSync(file,'vendor bytes')
+  const upstream=createHash('sha256').update('vendor bytes').digest('hex')
+  const release={version:'1.6.0'}
+  fs.writeFileSync(path.join(stage,'manifest.json'),JSON.stringify({upstream,release}))
+  const calls=[]
+  for (const failed of [undefined,file]) recover(base,'agy',(...args)=>calls.push(args),failed)
+  assert.deepEqual(calls,[[base,'agy',release,upstream],[base,'agy',release,upstream]])
+})

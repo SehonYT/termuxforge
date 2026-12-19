@@ -26,7 +26,7 @@ for (const name of selected) {
     if (stage) {
       try { prior=metadata(stage) } catch {}
     }
-    try { candidate=latest(name) }
+    try { if (mode!=='repair') candidate=latest(name) }
     catch (err) {
       console.error('  • '+name+' upstream check failed. Using known releases. '+err.message)
       if (mode!=='launch' && mode!=='background') process.exitCode=1

@@ -59,8 +59,24 @@ function manage(cmd,name,option) {
     return
   }
   if (cmd==='recover-start') return recover(base,name,install,option)
-  if (cmd==='ensure') return recover(base,name,install)
+  if (cmd==='ensure') {
+    const stage=current(base,name)
+    if (!intact(stage,name)) return recover(base,name,install)
+    const m=metadata(stage)
+    if (needsRepatch(base,name,m)) {
+      console.error('  ↻ '+name+' patch update available. Rebuilding installed release…')
+      try { install(base,name,m.release) }
+      catch (err) { console.error('Rebuild failed. Keeping working installation.',err.message) }
+    }
+    return
+  }
   install(base,name,name==='codex' && process.env.CODEX_RELEASE && process.env.CODEX_RELEASE!=='latest'?latest(name):undefined)
+}
+
+function needsRepatch(base,name,m) {
+  if (!m.patchId || !m.release || process.env.TFORGE_AUTO_UPDATE==='0' ||
+      process.env[name.toUpperCase()+'_AUTO_UPDATE']==='0' || stateFor(base).hold) return false
+  return m.patchId!==patchId(name)
 }
 
 function main([cmd='list',name,...args]) {
@@ -95,7 +111,8 @@ function main([cmd='list',name,...args]) {
       return
     }
     if (opts.quiet) { process.env.TFORGE_QUIET='1'; console.log=()=>{} }
-    if (opts.repair) cmd='repair'
+    if (opts.repair && cmd==='update') process.env.TFORGE_FORCE_REPAIR='1'
+    else if (opts.repair) cmd='repair'
     if (cmd==='repair' && name==='freebuff') {
       process.env.FREEBUFF_REPATCH='1'
       process.env.FREEBUFF_REPAIR='1'
@@ -113,7 +130,11 @@ function main([cmd='list',name,...args]) {
     if (name==='codex') {
       try { refreshRg(stage,metadata(stage)) } catch {}
     }
-    if (intact(stage,name)) return
+    if (intact(stage,name)) {
+      if (!needsRepatch(join(root,name),name,metadata(stage))) return
+      // An in-progress background updater owns the rebuild.
+      if (fs.existsSync(join(root,'lock'))) return
+    }
   }
   if (cmd==='list') {
     heading('Packages')

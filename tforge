@@ -75,11 +75,16 @@ case "$name/${1:-}" in
       if [[ $name == codex ]]; then echo '  --release VERSION  --target TARGET'; fi
       exit 0
     fi
+    if [[ $name == freebuff && $action == repair ]]; then
+      export FREEBUFF_REPATCH=1 FREEBUFF_REPAIR=1
+      exec node "$dir/forge.mjs" update freebuff --repair "$@"
+    fi
     exec node "$dir/forge.mjs" "$action" "$name" "$@" ;;
 esac
 auto=${TFORGE_AUTO_UPDATE:-1}
 case "$name" in
-  agy) export AGY_PROXY_PORT="${AGY_PROXY_PORT:-0}" ;;
+  agy) [[ ${AGY_AUTO_UPDATE:-1} != 0 ]] || auto=0 ;;
+  opencode) [[ ${OPENCODE_AUTO_UPDATE:-1} != 0 ]] || auto=0 ;;
   codex) [[ ${CODEX_AUTO_UPDATE:-1} != 0 ]] || auto=0 ;;
   freebuff) [[ ${FREEBUFF_AUTO_UPDATE:-1} != 0 ]] || auto=0 ;;
 esac

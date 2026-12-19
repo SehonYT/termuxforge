@@ -1,3 +1,4 @@
+import {freebuffRuntime} from '../../packages/freebuff/runtime.mjs'
 import {linkCommand} from './commands.mjs'
 import {selectRelease} from '../updater/releases.mjs'
 import {patchId} from '../updater/version.mjs'
@@ -30,7 +31,7 @@ export function install(base,name,release,replacement) {
   // Check the actual loader before downloading large packages. A running
   // arm64 Node already proves the target for the static Codex build.
   const needsLib=name!=='codex'
-  const tested=needsLib || !['arm64','x64'].includes(process.arch) ? runtime() : undefined
+  const tested=name==='freebuff' ? freebuffRuntime() : needsLib || !['arm64','x64'].includes(process.arch) ? runtime() : undefined
   const lib=needsLib ? tested : undefined
   mkdir(base)
   const stage=fs.mkdtempSync(join(base,'build-'))

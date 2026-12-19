@@ -104,6 +104,12 @@ Browse the imported [Antigravity](packages/antigravity/native),
 Standalone installers can change your home directory and shell settings.
 TermuxForge keeps a separate backup build for recovery, so allow space for two copies.
 
+Maintainers can run `python tools/compare-native.py` with the four standalone
+folders under `$HOME` to compare patch sources. The comparison excludes vendor
+packages, generated installations, private state and compiled binaries.
+The optional [legacy diagnostics](packages/freebuff/native/tools/legacy) can
+capture terminal output, process arguments and hostnames. Keep their output private.
+
 ## Update
 
 Use each tool’s update command directly.
@@ -143,6 +149,9 @@ of that revision until a new revision arrives or you update manually.
 After a failure, run `tforge update` again. The updater tries each tool
 independently and keeps the last working build when a candidate fails.
 Use `tforge repair NAME` to force a rebuild with the local recipes.
+`freebuff repair` also checks for a patch update first. If a different CLI
+already pulled a new patch, the next launch can rebuild without waiting for
+the next scheduled check. Rollback and automatic update opt-outs still apply.
 
 When a new version is available, a manual `agy update` runs the native updater
 on a private copy in its own process group. TermuxForge checks any replacement
@@ -175,7 +184,7 @@ exit code to avoid repeating a command that already ran.
 - Managed builds live in `~/.local/share/termuxforge`. Set `TFORGE_HOME` to use another private directory.
 - A local HTTP/CONNECT proxy handles DNS on a random loopback port during a session. Set `TFORGE_PROXY=0` to disable it.
 - Codex uses musl and reads Android’s time zone at install time. Run `tforge repair codex` after changing zones.
-- The other CLIs use a private Debian glibc runtime patched locally. Freebuff uses its verified npm launcher with locked dependencies.
+- OpenCode and Antigravity use a private Debian glibc runtime patched locally. On ARM64, Freebuff downloads the original Freebuff Native runtime at a pinned commit, verifies SHA-256 and runs the standalone extractor. The locally patched Debian runtime is the fallback. Freebuff uses its verified npm launcher with locked dependencies.
 - Inspect [package recipes and launchers](packages), [runtime patches](runtime), [DNS, ELF and timezone helpers](shared), and [installation and recovery](core).
 - Set `NO_COLOR=1` for plain terminal output.
 

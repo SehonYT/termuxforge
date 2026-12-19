@@ -1,3 +1,4 @@
+import {latest,selectRelease} from '../updater/releases.mjs'
 import {join,registry,digest} from '../config.mjs'
 import {promote} from './backup.mjs'
 import {stateFor} from './state.mjs'
@@ -25,15 +26,25 @@ export function recover(base,name,install,failedBinary) {
       return
     }
   }
-  if (!failedBinary) {
-    try {
-      const m=metadata(stage)
-      if (m.upstream && digest(join(stage,registry[name].binary))===m.upstream) {
-        install(base,name,m.release,m.upstream)
+  // A self-updater may swap the executable before launch or during it.
+  // Never execute the replacement until it matches a verified vendor archive.
+  try {
+    const m=metadata(stage)
+    if (m.upstream) {
+      const hash=digest(join(stage,registry[name].binary))
+      if (hash===m.upstream) {
+        install(base,name,m.release,hash)
         return
       }
-    } catch (err) { console.error('Repatch failed:',err.message) }
-  }
+      if (hash!==m.sha256 && name!=='codex') {
+        const release=selectRelease(name,m.release,latest(name))
+        if (release.version!==m.version) {
+          install(base,name,release,hash)
+          return
+        }
+      }
+    }
+  } catch (err) { console.error('Repatch failed:',err.message) }
   console.error('  ! '+name+' changed or is incomplete. Checking backup…')
   const {previous}=stateFor(base)
   if (previous && /^build-[A-Za-z0-9]+$/.test(previous)) {

@@ -14,12 +14,12 @@ export function patchId(name,base=here,catalog=registry) {
     inputs.push('runtime/glibc','shared/elf')
     entries.push(catalog.libc)
   }
-  if (name==='freebuff') entries.push(catalog.launcher)
+  if (name==='freebuff') entries.push(catalog.launcher,catalog.freebuffRuntime)
   hash.update(JSON.stringify(entries))
   for (const input of inputs) {
     const path=join(base,input)
     const files=fs.statSync(path).isDirectory()
-      ? fs.readdirSync(path,{recursive:true}).filter(f=>!f.includes('tests/') && /(?:\.(?:mjs|cjs|js|sh|json)|\/(?:agy|opencode|bash))$/.test(f)).sort().map(f=>join(input,f))
+      ? fs.readdirSync(path,{recursive:true}).filter(f=>!f.includes('tests/') && !f.includes('tools/') && /(?:\.(?:mjs|cjs|js|sh|json)|\/(?:agy|opencode|bash))$/.test(f)).sort().map(f=>join(input,f))
       : [input]
     for (const file of files) hash.update(file+'\0').update(fs.readFileSync(join(base,file)))
   }

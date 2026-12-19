@@ -64,6 +64,8 @@ grep -qx 'built codex' "$tmp/out"
 grep -q 'agy .*is current' "$tmp/out"
 grep -q 'updated codex' "$TFORGE_HOME/.notice"
 bash tforge rollback codex
+node forge.mjs ensure codex > "$tmp/out"
+test ! -s "$tmp/out"
 bash tforge background > "$tmp/out"
 if grep -q 'built codex' "$tmp/out"; then exit 1; fi
 bash tforge update codex > "$tmp/out"
@@ -88,6 +90,11 @@ grep -q 'agy patch update available' "$tmp/messages"
 printf 'hello world\n--example\n' | cmp - "$tmp/args"
 TFORGE_UPDATE_INTERVAL=21600 bash "$HOME/.local/bin/agy" --version 2> "$tmp/messages"
 test ! -s "$tmp/messages"
+# A patch pulled by another CLI must apply even within the check interval.
+echo '# local patch' >> packages/antigravity/launch.sh
+TFORGE_UPDATE_INTERVAL=21600 bash "$HOME/.local/bin/agy" --version > "$tmp/args" 2> "$tmp/messages"
+grep -q 'built agy' "$tmp/messages"
+git restore packages/antigravity/launch.sh
 TEST_RELEASE=1.6.1 bash "$HOME/.local/bin/agy" update > "$tmp/messages"
 grep -q 'software update 1.6.0 → 1.6.1' "$tmp/messages"
 bash "$HOME/.local/bin/agy" update > "$tmp/messages"
@@ -99,4 +106,7 @@ test ! -L "$HOME/.local/bin/codex"
 echo local > local
 if bash tforge update; then exit 1; fi
 grep -qx local local
+bash tforge freebuff repair > "$tmp/out" 2> "$tmp/messages"
+grep -q "Repairing Freebuff from the local checkout" "$tmp/messages"
+grep -qx "built freebuff" "$tmp/out"
 echo 'Patch-only refresh, rollback, retry and clean checkout checks passed.'

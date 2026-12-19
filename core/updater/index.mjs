@@ -31,6 +31,12 @@ export function update(target='--all',mode='manual') {
   const io=process.env.TFORGE_QUIET==='1'?['ignore','ignore','inherit']:'inherit'
   const refresh=spawnSync('bash',[join(here,'core/updater/refresh.sh'),here,mode],{stdio:io})
   if (automatic && refresh.status===3) return
+  if (refresh.status!==0 && target==='freebuff' && process.env.TFORGE_FORCE_REPAIR==='1') {
+    console.error('Patch refresh unavailable. Repairing Freebuff from the local checkout.')
+    const repair=spawnSync(process.execPath,[join(here,'core/updater/apply.mjs'),target,'repair'],{stdio:io})
+    if (repair.status!==0) throw Error('Freebuff repair failed')
+    return
+  }
   const ok=refresh.status===0 && spawnSync(process.execPath,
     [join(here,'core/updater/apply.mjs'),target,mode],{stdio:io}).status===0
   if (!ok) {
