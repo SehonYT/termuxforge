@@ -1,3 +1,4 @@
+import {report} from '../diagnostics/trace.mjs'
 // Start in a fresh process after fast-forwarding so all imports use the new code.
 // The parent owns the manager lock for the entire refresh and rebuild.
 import fs from 'node:fs'
@@ -28,7 +29,8 @@ for (const name of selected) {
     }
     try { if (mode!=='repair') candidate=latest(name) }
     catch (err) {
-      console.error('  • '+name+' upstream check failed. Using known releases. '+err.message)
+      report(err,'release lookup',name)
+      console.error('  • '+name+' upstream check failed. Using known releases.')
       if (mode!=='launch' && mode!=='background') process.exitCode=1
     }
     const specific=name==='codex' && process.env.CODEX_RELEASE && process.env.CODEX_RELEASE!=='latest'
@@ -51,13 +53,14 @@ for (const name of selected) {
       try {
         replacement=await nativeUpdate(base,join(stage,prior.binary),prior.sha256)
       } catch (error) {
-        console.error('  • '+error.message+'. Falling back to the verified archive.')
+        report(error,'native update',name)
+        console.error('  • Falling back to the verified archive.')
       }
     }
     install(base,name,release,replacement)
     changed.push(name)
   } catch (err) {
-    console.error('  ✗ '+name+' — '+err.message)
+    report(err,'apply update',name)
     process.exitCode=1
   }
 }

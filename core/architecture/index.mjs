@@ -12,10 +12,15 @@ export function supportedPatchelf(version) {
   return major>0 || minor>19 || (minor===19 && patch>=3)
 }
 
-export function probe(loader) {
+export function probe(loader,strict=false) {
   // glibc 2.31 prints its usage with status 127 when given no executable.
   const p = spawnSync(loader,['--list'],{encoding:'utf8',timeout:10000})
-  return [0,127].includes(p.status) && (p.stdout + p.stderr).includes('Usage: ld.so')
+  const ok=[0,127].includes(p.status) && (p.stdout + p.stderr).includes('Usage: ld.so')
+  if (!ok && strict) {
+    const error=Error('64-bit loader probe failed ('+(p.signal || p.error?.code || 'exit '+p.status)+'). Check execution permissions and kernel support.',{cause:p.error})
+    throw Object.assign(error,{status:p.status,signal:p.signal,stderr:p.stderr || p.stdout})
+  }
+  return ok
 }
 
 // A 32-bit userspace still needs a successful execution probe before activation.

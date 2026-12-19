@@ -170,6 +170,23 @@ exit code to avoid repeating a command that already ran.
 
 ## Troubleshooting
 
+After a patcher failure, run `tforge logs` to read the most recent local trace.
+It includes the Git revision, Node version, architecture, kernel, stack frames,
+and available child process diagnostics. To print traces immediately, rerun
+the failing command with `TFORGE_DEBUG=1`, for example
+`TFORGE_DEBUG=1 tforge update`. Early bootstrap errors print the installer
+line directly in the terminal.
+
+For a GitHub issue, run `tforge logs --report` **before** running further
+checks. Review the summary and include it alongside `tforge doctor --report`
+and a short description of the error. The summary omits raw messages and
+subprocess output. Keep full traces private. Filtering can miss sensitive data.
+
+TermuxForge retains up to ten traces under `~/.local/share/termuxforge/logs`
+or `$TFORGE_HOME/logs`. Long traces keep the first and last 32,768 characters.
+Use `tforge logs --all` to inspect them, `tforge logs --clear` to remove them
+or `TFORGE_LOGS=0` to disable saving. Interactive CLI sessions are never recorded.
+
 - **Codex repair** — `codex repair` and `codex self-heal` rebuild the managed CLI. The launcher enables system proxy support by default and respects an existing setting in `config.toml`. It leaves your sandbox policy unchanged.
 - **Freebuff search and loading** — the launcher links Termux ripgrep when missing, preserves existing files, and accepts `FREEBUFF_LOADER_PATH` and `FREEBUFF_LIB_DIR` for an explicit loader.
 - **Codex app-server socket missing** — TermuxForge starts local sessions with `--no-daemon`, including `resume` and `fork`. [Codex 0.179.0](https://github.com/openai/codex/blob/rust-v0.179.0/codex-rs/uds/src/daemon_directory.rs) requires a fixed `/tmp` directory for the daemon socket. Use `CODEX_USE_DAEMON=1 tforge codex` to try upstream defaults.

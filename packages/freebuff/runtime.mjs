@@ -1,3 +1,4 @@
+import {report} from '../../core/diagnostics/trace.mjs'
 import fs from 'node:fs'
 import {archive} from '../../core/installer/download.mjs'
 import {probe} from '../../core/architecture/index.mjs'
@@ -18,7 +19,7 @@ export function freebuffRuntime() {
     run(process.execPath,[join(stage,'extract-libs.mjs')],{stdio:'pipe'})
     const lib=join(stage,'lib')
     const loader='ld-linux-aarch64.so.1'
-    if (!probe(join(lib,loader))) throw Error('Freebuff loader did not start')
+    probe(join(lib,loader),true)
     const dir=join(root,'freebuff-glibc-'+registry.freebuffRuntime.hash.slice(0,16))
     const members=fs.readdirSync(lib)
     mkdir(dir)
@@ -29,7 +30,8 @@ export function freebuffRuntime() {
     }
     return {dir,loader:join(dir,loader),members}
   } catch (err) {
-    console.error('Freebuff runtime unavailable. Trying the verified Debian runtime.',err.message)
+    report(err,'runtime fallback','freebuff')
+    console.error('Freebuff runtime unavailable. Trying the verified Debian runtime.')
     return runtime()
   } finally { remove(stage) }
 }

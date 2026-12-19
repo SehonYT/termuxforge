@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
 # Default to the patcher only. Download a CLI only after an explicit choice.
-set -eu
+set -Eeu
+installer_error() {
+  printf 'TermuxForge installer failed at install.sh line %s in %s (exit %s)\n' "$2" "$3" "$1" >&2
+}
+trap 'installer_error "$?" "$LINENO" "${FUNCNAME[0]:-main}"' ERR
 installer_source=${BASH_SOURCE[0]:-}
 repo=https://github.com/SehonYT/termuxforge.git
-fail() { printf 'TermuxForge: %s\n' "$*" >&2; exit 1; }
+fail() { printf 'TermuxForge: %s (install.sh line %s)\n' "$*" "${BASH_LINENO[0]}" >&2; exit 1; }
 
 blue='' mint='' reset='' bold=''
 if [[ -t 1 && -z ${NO_COLOR+x} && ${TERM:-dumb} != dumb ]]; then

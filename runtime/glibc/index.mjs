@@ -28,8 +28,7 @@ export function runtime() {
       fs.writeFileSync(join(stage,name),buf,{mode:0o755})
     }
     if (!x64) run(process.execPath,[join(here,'packages/freebuff/native/patch-libc-syscall.mjs'),join(stage,'libc.so.6')],{stdio:'pipe'})
-    if (!probe(join(stage,loaderName)))
-      throw Error('The selected Linux loader did not start. Check Android execution permissions and kernel support.')
+    probe(join(stage,loaderName),true)
     mkdir(dir)
     for (const name of Object.keys(members)) {
       const target = join(dir,name)

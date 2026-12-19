@@ -16,6 +16,12 @@ body:
     validations:
       required: true
   - type: textarea
+    id: trace
+    attributes:
+      label: TermuxForge trace summary
+      description: Run tforge logs --report before further checks. Review the summary and remove private details. Do not paste full logs.
+      render: text
+  - type: textarea
     id: checks
     attributes:
       label: Local checks

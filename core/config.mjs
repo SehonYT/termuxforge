@@ -15,7 +15,7 @@ const names = Object.keys(registry).filter(n => registry[n].binary)
 const root = path.resolve(process.env.TFORGE_HOME || path.join(os.homedir(), '.local/share/termuxforge'))
 const join = path.join
 const cache = join(root, 'cache')
-const run = (prog, args, options = {}) => execFileSync(prog, args, {stdio:'inherit', ...options})
+const run = (prog, args, options = {}) => execFileSync(prog, args, {stdio:['inherit','inherit','pipe'],maxBuffer:4*1024*1024,...options})
 const read = (prog, args) => execFileSync(prog, args, {encoding:'utf8'}).trim()
 function digest(file,length=64) {
   const hash=createHash(length===128?'sha512':'sha256')

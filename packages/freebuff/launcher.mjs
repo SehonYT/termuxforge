@@ -13,7 +13,7 @@ export function installLauncher(stage,release) {
   extract('launcher',dir,release.launcher)
   for (const f of ['package.json','package-lock.json'])
     fs.copyFileSync(join(here,'packages/freebuff',f),join(dir,f))
-  run('npm',['ci','--silent','--ignore-scripts','--no-audit','--no-fund','--prefer-offline'],{cwd:dir})
+  run('npm',['ci','--loglevel=error','--ignore-scripts','--no-audit','--no-fund','--prefer-offline'],{cwd:dir})
   const pkg=join(dir,'package')
   const info=JSON.parse(fs.readFileSync(join(pkg,'package.json')))
   if (info.version!==release.version || info.binaryChecksums[fbTarget]!==release.hash)

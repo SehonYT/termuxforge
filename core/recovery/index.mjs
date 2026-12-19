@@ -1,3 +1,4 @@
+import {report} from '../diagnostics/trace.mjs'
 import {latest,selectRelease} from '../updater/releases.mjs'
 import {join,registry,digest} from '../config.mjs'
 import {promote} from './backup.mjs'
@@ -18,7 +19,7 @@ export function recover(base,name,install,failedBinary) {
   if (intact(stage,name)) {
     if (!failedBinary) return
     let healthy=true
-    try { verify(stage,name) } catch { healthy=false }
+    try { verify(stage,name) } catch (err) { report(err,'verify startup',name); healthy=false }
     if (healthy) {
       if (failedBinary===join(stage,registry[name].binary)) {
         throw Error('Startup checks passed. Leaving the original exit status unchanged.')
@@ -44,7 +45,7 @@ export function recover(base,name,install,failedBinary) {
         }
       }
     }
-  } catch (err) { console.error('Repatch failed:',err.message) }
+  } catch (err) { report(err,'repatch',name) }
   console.error('  ! '+name+' changed or is incomplete. Checking backup…')
   const {previous}=stateFor(base)
   if (previous && /^build-[A-Za-z0-9]+$/.test(previous)) {
@@ -55,7 +56,7 @@ export function recover(base,name,install,failedBinary) {
         promote(base,previous,name)
         console.log('  ✓ Restored the previous working build')
         return
-      } catch {}
+      } catch (err) { report(err,'restore backup',name) }
     }
   }
   install(base,name)

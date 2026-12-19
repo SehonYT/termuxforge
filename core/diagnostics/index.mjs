@@ -46,8 +46,10 @@ export function verify(stage,name) {
   const env={...process.env,...pkg.environment?.()}
   for (const args of [['--version'],['--help'],...pkg.checks]) {
     const result=spawnSync(exe,[...prefix,...args],{env,timeout:60000,encoding:'utf8',maxBuffer:4*1024*1024})
-    if (result.status!==0)
-      throw Error(name+' '+args.join(' ')+' failed: '+(result.signal||result.error||result.status)+' '+(result.stderr||'').slice(0,350))
+    if (result.status!==0) {
+      const failure=Error(name+' '+args.join(' ')+' failed: '+(result.signal||result.error||result.status),{cause:result.error})
+      throw Object.assign(failure,{status:result.status,signal:result.signal,stderr:result.stderr})
+    }
     if (args[0]==='--version') {
       const line=result.stdout.trim().split('\n')[0]
       if (line.match(/\b[v]?(\d+\.\d+\.\d+)\b/)?.[1]!==m.version)

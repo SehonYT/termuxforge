@@ -1,3 +1,4 @@
+import {logs,report} from './core/diagnostics/trace.mjs'
 import fs from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import {parseArgs} from './packages/codex/native/install-release.mjs'
@@ -66,7 +67,7 @@ function manage(cmd,name,option) {
     if (needsRepatch(base,name,m)) {
       console.error('  ↻ '+name+' patch update available. Rebuilding installed release…')
       try { install(base,name,m.release) }
-      catch (err) { console.error('Rebuild failed. Keeping working installation.',err.message) }
+      catch (err) { report(err,'rebuild',name); console.error('Keeping working installation.') }
     }
     return
   }
@@ -80,6 +81,7 @@ function needsRepatch(base,name,m) {
 }
 
 function main([cmd='list',name,...args]) {
+  if (cmd==='logs') return logs(name)
   const [option]=args
   if (cmd==='revision') {
     if (!names.includes(name)) throw Error('Unknown package')
@@ -155,6 +157,7 @@ function main([cmd='list',name,...args]) {
   }
   if (['--help','help','-h'].includes(cmd)) {
     console.log('tforge link package [--replace]')
+    console.log('tforge logs [--report | --all | --clear]')
     console.log('tforge setup | list | doctor [package | --report]')
     console.log('tforge [run] package [args...]')
     console.log('tforge install|update|repair|rollback|uninstall package')
@@ -190,5 +193,11 @@ function main([cmd='list',name,...args]) {
 
 if (process.argv[1] && fs.realpathSync(process.argv[1])===fileURLToPath(import.meta.url)) {
   try { main(process.argv.slice(2)) }
-  catch (e) { console.error('tforge:',e.message); process.exitCode=1 }
+  catch (e) {
+    const [cmd,name]=process.argv.slice(2)
+    const phase=['install','update','repair','rollback','doctor','ensure','link','launch-check','background','recover-start','uninstall'].includes(cmd)?cmd:'command'
+    if (e.reported || cmd==='logs') console.error('tforge:',e.message)
+    else report(e,phase,name)
+    process.exitCode=1
+  }
 }

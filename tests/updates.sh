@@ -74,6 +74,10 @@ sed -i 's/"patchVersion": [0-9][0-9]*/"patchVersion": 9999/g' "$tmp/source/regis
 git -C "$tmp/source" commit -qam bump
 cp "$TFORGE_HOME/codex/state.json" "$tmp/old"
 if FAIL=codex bash tforge update > "$tmp/out"; then exit 1; fi
+bash tforge logs > "$tmp/trace"
+grep -q "apply update  codex" "$tmp/trace"
+grep -q "test failure" "$tmp/trace"
+grep -q "core/installer/index.mjs:" "$tmp/trace"
 cmp "$tmp/old" "$TFORGE_HOME/codex/state.json"
 grep -qx 'built agy' "$tmp/out"
 bash tforge update > "$tmp/out"

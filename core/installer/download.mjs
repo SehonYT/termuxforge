@@ -9,7 +9,7 @@ export function archive(name,release=registry[name]) {
   if (fs.existsSync(file) && digest(file,hash.length) === hash) return file
   const tmp = file + '.part'
   try {
-    const download=source=>run('curl',['-fL',process.stderr.isTTY?'--progress-bar':'-sS','--proto','=https','--proto-redir','=https','--retry','3',
+    const download=source=>run('curl',['-fL','-sS','--proto','=https','--proto-redir','=https','--retry','3',
       '--connect-timeout','20','--max-time','1800','-o',tmp,source])
     try { download(url) } catch (err) {
       if (name!=='codex' || !url.startsWith('https://releases.openai.com/')) throw err
