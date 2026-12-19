@@ -31,11 +31,13 @@ for (const name of selected) {
       console.error('  • '+name+' upstream check failed. Using known releases. '+err.message)
       if (mode!=='launch' && mode!=='background') process.exitCode=1
     }
-    const release=selectRelease(name,prior?.release,candidate)
+    const specific=name==='codex' && process.env.CODEX_RELEASE && process.env.CODEX_RELEASE!=='latest'
+    if (specific && !candidate) throw Error('Requested release could not be verified')
+    const release=specific ? candidate : selectRelease(name,prior?.release,candidate)
     const automatic=mode==='background' || mode==='launch'
     if (automatic && (hold===revision || hold===revision+'@'+release.version)) continue
     const software=prior && prior.version!==release.version
-    if (stage && intact(stage,name) && prior?.patchId===revision && !software) {
+    if (!process.env.TFORGE_FORCE_REPAIR && stage && intact(stage,name) && prior?.patchId===revision && !software) {
       if (mode!=='launch') console.log('  ✓ '+name+' '+release.version+' '+revision+' is current')
       continue
     }
@@ -64,4 +66,4 @@ if (!found) {
   console.log('  Run tforge setup to choose a CLI.')
 }
 if (mode==='background' && changed.length)
-  fs.writeFileSync(join(root,'.notice'),'TermuxForge updated '+changed.join(', ')+'.\n')
+  fs.writeFileSync(target==='--all'?join(root,'.notice'):join(root,target,'.notice'),'TermuxForge updated '+changed.join(', ')+'.\n')

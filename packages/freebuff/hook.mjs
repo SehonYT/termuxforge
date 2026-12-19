@@ -1,12 +1,12 @@
 import path from 'node:path'
 import fs from 'node:fs'
 import {execFileSync} from 'node:child_process'
-import {digest} from '../../core/config.mjs'
+import {fbTarget,digest} from '../../core/config.mjs'
 import {patchFreebuff} from './patch.mjs'
 
 const [file,version,target]=process.argv.slice(2)
 const manifest=JSON.parse(fs.readFileSync(path.join(path.dirname(file),'manifest.json')))
-if (target!=='linux-arm64' || version!==manifest.version || digest(file)!==manifest.upstream)
+if (target!==fbTarget || version!==manifest.version || digest(file)!==manifest.upstream)
   throw Error('Unapproved Freebuff replacement. Run tforge update freebuff.')
 patchFreebuff(file,manifest.lib)
 for (const arg of ['--version','--help'])

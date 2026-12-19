@@ -1,0 +1,72 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# opencode — OpenCode CLI, native on 32-bit Termux (64-bit ARM kernel).
+# Patched arm64 binary + bundled glibc 2.31; auto-heals on updates.
+set -eu
+
+DIR="$HOME/opencode-native"
+BIN="$DIR/work/opencode"
+BAK="$DIR/work/opencode.bak"
+PORT="${OPENCODE_PROXY_PORT:-8975}"
+PREFIX="${PREFIX:-/data/data/com.termux/files/usr}"
+
+export PREFIX
+export PATH="$PREFIX/bin:$HOME/bin:$HOME/.local/bin:${PATH:-}"
+export TMPDIR="${TMPDIR:-$PREFIX/tmp}"
+
+# TLS certificates for Android
+if [ -f "$PREFIX/etc/tls/cert.pem" ]; then
+  export SSL_CERT_FILE="$PREFIX/etc/tls/cert.pem"
+  export SSL_CERT_DIR="$PREFIX/etc/tls"
+fi
+
+# DNS CONNECT proxy (Android has no /etc/resolv.conf)
+if ! (exec 3<>/dev/tcp/127.0.0.1/$PORT) 2>/dev/null; then
+  nohup node "$DIR/proxy.mjs" >/dev/null 2>&1 &
+  sleep 0.2
+fi
+
+export HTTP_PROXY="http://127.0.0.1:$PORT"
+export HTTPS_PROXY="http://127.0.0.1:$PORT"
+export NO_PROXY="localhost,127.0.0.1"
+
+command -v termux-open-url >/dev/null 2>&1 && export BROWSER="${BROWSER:-termux-open-url}"
+
+repatch() {
+  patchelf --set-interpreter "$DIR/lib231p/ld-linux-aarch64.so.1" --set-rpath "$DIR/lib231p" "$1" >&2 || true
+}
+
+verify() {
+  "$1" --version >/dev/null 2>&1 && "$1" debug info >/dev/null 2>&1
+}
+
+# If the user runs "opencode upgrade", use our clean native updater
+if [ "${1:-}" = "upgrade" ]; then
+  shift
+  exec "$DIR/update.sh" "$@"
+fi
+
+# Normal run with auto-healing:
+# If an update replaced the binary with an unpatched one, exec fails with 126/127.
+# The launcher automatically detects this, re-patches the binary, verifies it, and resumes.
+"$BIN" "$@" || {
+  rc=$?
+  case $rc in
+    126|127)
+      echo "opencode: binary was replaced by an update; re-patching for native Termux..." >&2
+      repatch "$BIN"
+      if verify "$BIN"; then
+        cp "$BIN" "$BAK" 2>/dev/null || true
+        echo "opencode: successfully patched new binary!" >&2
+        exec "$BIN" "$@"
+      fi
+      if [ -f "$BAK" ]; then
+        echo "opencode: new binary failed verification; restoring last working backup" >&2
+        cp "$BAK" "$BIN"
+        exec "$BIN" "$@"
+      fi
+      echo "opencode: WARNING: no working binary found; run ~/opencode-native/update.sh" >&2
+      exit $rc
+      ;;
+    *) exit $rc ;;
+  esac
+}

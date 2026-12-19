@@ -3,7 +3,8 @@
 import net from "node:net";
 import dns from "node:dns";
 
-const PORT = 0;
+const PORT = Number(process.env.TFORGE_PROXY_PORT || 0);
+if (!Number.isInteger(PORT) || PORT < 0 || PORT > 65535) throw Error('Invalid proxy port');
 dns.setDefaultResultOrder("ipv4first");
 
 const server = net.createServer((client) => {

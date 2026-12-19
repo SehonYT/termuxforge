@@ -17,13 +17,21 @@ jobs:
           bash -n install.sh
           git ls-files '*.mjs' | xargs -n1 node --check
           git ls-files '*.sh' | xargs -n1 bash -n
-          node --test tests/*.test.mjs
+          node --test tests/*.test.mjs packages/*/native/tests/*.test.mjs
           bash tests/installer.sh
           bash tests/updates.sh
           bash tests/recovery.sh
-  arm64:
+  smoke:
     if: github.event_name == 'push'
-    runs-on: ubuntu-24.04-arm
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04-arm
+            tools: codex freebuff opencode agy
+          - runner: ubuntu-24.04
+            tools: codex freebuff
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
     needs: tests
     steps:
@@ -39,7 +47,7 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/elf"
           "$RUNNER_TEMP/elf/bin/pip" install patchelf==0.19.3.0
           echo "$RUNNER_TEMP/elf/bin" >> "$GITHUB_PATH"
-      - name: Linux ARM64 smoke test
+      - name: Linux smoke test
         run: |
           export TFORGE_HOME="$RUNNER_TEMP/forge"
           export HOME="$RUNNER_TEMP/isolated" TFORGE_AUTO_UPDATE=0
@@ -50,7 +58,7 @@ jobs:
           patchelf --version
           bash tforge doctor
           failed=0
-          for name in codex freebuff opencode agy; do
+          for name in ${{ matrix.tools }}; do
             action=update
             if [[ "$name" == opencode ]]; then action=upgrade; fi
             bash tforge install "$name" &&

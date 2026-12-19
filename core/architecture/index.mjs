@@ -17,3 +17,10 @@ export function probe(loader) {
   const p = spawnSync(loader,['--list'],{encoding:'utf8',timeout:10000})
   return [0,127].includes(p.status) && (p.stdout + p.stderr).includes('Usage: ld.so')
 }
+
+// A 32-bit userspace still needs a successful execution probe before activation.
+export function releaseCpu(arch) {
+  if (['ARM64','ARM32 shell'].includes(archKind(arch))) return 'arm64'
+  if (['x64','x86_64','ia32','i686'].includes(arch)) return 'x64'
+  throw Error('No native CLI releases configured for '+arch)
+}

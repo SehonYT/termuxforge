@@ -19,7 +19,7 @@ export function patchId(name,base=here,catalog=registry) {
   for (const input of inputs) {
     const path=join(base,input)
     const files=fs.statSync(path).isDirectory()
-      ? fs.readdirSync(path).filter(f=>/\.(mjs|sh|json)$/.test(f)).sort().map(f=>join(input,f))
+      ? fs.readdirSync(path,{recursive:true}).filter(f=>!f.includes('tests/') && /(?:\.(?:mjs|cjs|js|sh|json)|\/(?:agy|opencode|bash))$/.test(f)).sort().map(f=>join(input,f))
       : [input]
     for (const file of files) hash.update(file+'\0').update(fs.readFileSync(join(base,file)))
   }

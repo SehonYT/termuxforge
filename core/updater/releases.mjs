@@ -1,5 +1,6 @@
 import {execFileSync} from 'node:child_process'
-import {registry} from '../config.mjs'
+import {resolveCodex,codexFile} from '../../packages/codex/releases.mjs'
+import {fbTarget,registry} from '../config.mjs'
 
 const sources={
   codex:'https://releases.openai.com/codex/channels/latest',
@@ -30,16 +31,16 @@ export function parseRelease(name,data) {
   const version=name==='codex'?data.tag_name?.replace(/^rust-v/,''):data.version
   if (!stable.test(version)) throw Error('Invalid upstream version')
   if (name==='codex') {
-    const file='codex-package-aarch64-unknown-linux-musl.tar.gz'
+    const file=codexFile
     const asset=data.assets.find(a=>a.name===file)
     const url='https://releases.openai.com/codex/releases/'+version+'/'+file
-    if (asset?.browser_download_url!==url || !asset.digest?.startsWith('sha256:')) throw Error('Missing Codex ARM64 release')
+    if (asset?.browser_download_url!==url || !asset.digest?.startsWith('sha256:')) throw Error('Missing Codex release')
     return artifact(version,url,asset.digest.slice(7),64)
   }
   if (name==='opencode') return npm(data,'@opencode/cli-linux-arm64',version)
   if (name==='freebuff') {
-    const url='https://codebuff.com/api/releases/download/'+version+'/freebuff-linux-arm64.tar.gz'
-    return {...artifact(version,url,data.binaryChecksums?.['linux-arm64'],64),launcher:npm(data,name,version)}
+    const url='https://codebuff.com/api/releases/download/'+version+'/freebuff-'+fbTarget+'.tar.gz'
+    return {...artifact(version,url,data.binaryChecksums?.[fbTarget],64),launcher:npm(data,name,version)}
   }
   if (name!=='agy' || !/^https:\/\/storage\.googleapis\.com\/antigravity-public\/antigravity-cli\/[0-9.]+-\d+\/linux-arm\/cli_linux_arm64\.tar\.gz$/.test(data.url) ||
       !data.url.includes('/'+version+'-')) throw Error('Unexpected Antigravity release')
@@ -47,6 +48,7 @@ export function parseRelease(name,data) {
 }
 
 export function latest(name) {
+  if (name==='codex') return resolveCodex(process.env.CODEX_RELEASE)
   const data=JSON.parse(execFileSync('curl',['-fsSL','--max-time','15','--proto','=https','--proto-redir','=https',sources[name]],
     {encoding:'utf8',maxBuffer:6000000,stdio:['ignore','pipe','pipe']}))
   return parseRelease(name,data)

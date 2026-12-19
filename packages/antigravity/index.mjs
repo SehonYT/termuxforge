@@ -1,10 +1,12 @@
 import fs from 'node:fs'
 import {patchAccess,locateAccess,patchGoCalls} from './patch.mjs'
 import {execRanges,patchBuffer} from '../../runtime/musl/patch-syscalls.mjs'
-import {setLoader} from '../../shared/elf/index.mjs'
+import {nativeRepatch,setLoader} from '../../shared/elf/index.mjs'
 
 export const checks = [['changelog']]
 export function prepare({file,lib}) {
+  if (process.env.TFORGE_AGY_PATCH!=='guarded')
+    return nativeRepatch('antigravity','agy',file,lib)
   const buf=fs.readFileSync(file)
   const ranges=execRanges(buf)
   const access=locateAccess(buf)

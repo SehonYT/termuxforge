@@ -74,11 +74,11 @@ work when the kernel supports the AArch64 executables used by these recipes.
 | Environment | Support |
 | --- | --- |
 | 32-bit Termux on a 64-bit ARM kernel | Tested with all four CLIs |
-| 64-bit ARM Termux | Uses the same builds. Startup tested on ARM64 Linux |
+| 64-bit ARM Termux | All four use native AArch64 builds. Android device testing pending |
 | ARM32-only kernel or CPU | These releases require ARM64 |
-| Intel or AMD | Currently unsupported |
+| x86-64 | Experimental Codex and Freebuff support |
 
-Run `tforge doctor` to check actual ARM64 execution. This downloads the
+Run `tforge doctor` to check actual 64-bit execution. This downloads the
 shared runtime on first use. A shell reporting `armv8l` can still pass.
 
 ## Check and recover
@@ -95,6 +95,14 @@ shared runtime on first use. A shell reporting `armv8l` can still pass.
 
 Replace `codex` with any package name above. Each new build must pass
 `--version` and `--help` before it becomes active.
+
+## Patch sources
+
+Browse the imported [Antigravity](packages/antigravity/native),
+[Codex](packages/codex/native), [Freebuff](packages/freebuff/native) and
+[OpenCode](packages/opencode/native) sources. Use the managed commands below.
+Standalone installers can change your home directory and shell settings.
+TermuxForge keeps a separate backup build for recovery, so allow space for two copies.
 
 ## Update
 
@@ -125,11 +133,10 @@ and release information. Changing a recipe alone triggers a rebuild even
 when the vendor version stays the same. Current builds are skipped.
 
 **Automatic updates** run before the first launch of each managed tool,
-then at most once every six hours when you run it. A clean official checkout
-on main checks GitHub and the selected vendor feed. When a patch is available, the launcher
-prints a notice to stderr, applies it, and tests the new build before starting
-the CLI. This may delay startup and use mobile data. If the update fails,
-the launcher checks the installed build and tries to start it.
+then in the background every six hours when you run it. The launcher reports
+patch updates and tests each build before switching. Set `TFORGE_BACKGROUND=0`
+for synchronous checks. Checks can use mobile data. Set the interval in seconds
+with `TFORGE_UPDATE_INTERVAL` or a tool override such as `AGY_UPDATE_INTERVAL`.
 Set `TFORGE_AUTO_UPDATE=0` to opt out. Rollback pauses automatic reinstallation
 of that revision until a new revision arrives or you update manually.
 

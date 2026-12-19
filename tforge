@@ -61,19 +61,37 @@ shift
 name=${1:?Usage: tforge run PACKAGE [args...]}
 shift
 case "$name/${1:-}" in
-  codex/repair|codex/self-heal)
-    exec node "$dir/forge.mjs" repair "$name" ;;
-  codex/--update|agy/update|opencode/upgrade|opencode/update|codex/update|freebuff/update|freebuff/patch-update|freebuff/--update)
-    exec node "$dir/forge.mjs" update "$name" ;;
+  freebuff/doctor) shift; exec bash "$dir/packages/freebuff/doctor.sh" "$@" ;;
+  agy/extract-url) shift; exec node "$dir/packages/antigravity/native/extract-url.mjs" "$@" ;;
+  codex/repair|codex/self-heal|freebuff/repair|codex/--update|agy/update|opencode/upgrade|opencode/update|codex/update|freebuff/update|freebuff/patch-update|freebuff/--update)
+    action=$1
+    shift
+    case "$action" in
+      repair|self-heal) action=repair ;;
+      *) action=update ;;
+    esac
+    if [[ ${1:-} == --help || ${1:-} == -h ]]; then
+      echo "Usage: $name $action [--quiet] [--check] [--repair]"
+      if [[ $name == codex ]]; then echo '  --release VERSION  --target TARGET'; fi
+      exit 0
+    fi
+    exec node "$dir/forge.mjs" "$action" "$name" "$@" ;;
 esac
 auto=${TFORGE_AUTO_UPDATE:-1}
 case "$name" in
+  agy) export AGY_PROXY_PORT="${AGY_PROXY_PORT:-0}" ;;
   codex) [[ ${CODEX_AUTO_UPDATE:-1} != 0 ]] || auto=0 ;;
   freebuff) [[ ${FREEBUFF_AUTO_UPDATE:-1} != 0 ]] || auto=0 ;;
 esac
 if [[ $auto != 0 ]]; then
-  node "$dir/forge.mjs" launch-check "$name" </dev/null >&2 ||
-    echo '  • Update unavailable. Checking the installed build.' >&2
+  data="${TFORGE_HOME:-$HOME/.local/share/termuxforge}/$name"
+  if [[ -s "$data/.notice" ]]; then cat "$data/.notice" >&2; rm -f "$data/.notice"; fi
+  if [[ -f "$data/.last-check" && ${TFORGE_BACKGROUND:-1} == 1 ]]; then
+    nohup node "$dir/forge.mjs" background "$name" </dev/null >/dev/null 2>&1 &
+  else
+    node "$dir/forge.mjs" launch-check "$name" </dev/null >&2 ||
+      echo '  • Update unavailable. Checking the installed build.' >&2
+  fi
 fi
 node "$dir/forge.mjs" ensure "$name" >&2
 bin=$(node "$dir/forge.mjs" locate "$name")
@@ -95,7 +113,8 @@ launch_cli() {
 if [[ ${TFORGE_PROXY:-1} != 0 && ${1:-} != --version && ${1:-} != --help ]]; then
   # One loopback listener per session. Read the port only after bind succeeds.
   portfile=$(mktemp)
-  node "$dir/shared/dns/proxy.mjs" > "$portfile" &
+  port_key="${name^^}_PROXY_PORT"
+  TFORGE_PROXY_PORT="${!port_key:-0}" node "$dir/shared/dns/proxy.mjs" > "$portfile" &
   proxy=$!
   cleanup() {
     kill "$proxy" 2>/dev/null || true

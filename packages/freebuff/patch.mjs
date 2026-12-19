@@ -1,5 +1,6 @@
+import {x64} from '../../core/config.mjs'
 import fs from 'node:fs'
-import {patchBuffer} from '../../runtime/musl/patch-syscalls.mjs'
+import {patchBuffer} from './native/patch-syscalls.mjs'
 import {setLoader} from '../../shared/elf/index.mjs'
 
 // Change only the resolver in the verified 0.2.39 bundle. Leave the
@@ -13,9 +14,10 @@ export function patchDns(buf) {
   buf.write(replacement.padEnd(original.length),at,'ascii')
 }
 export function patchFreebuff(file,lib) {
+  if (x64) return setLoader(file,lib)
   const buf=fs.readFileSync(file)
-  const numbers=new Set([99,283,291,424,434,435,436,437,438,439,440,441])
-  const changes=patchBuffer(buf,{dynamic:false,numbers})
+  const changes=patchBuffer(buf)
+  if (changes.some(s=>s.includes('SSRF'))) throw Error('Legacy DNS override is incompatible with the managed resolver')
   patchDns(buf)
   fs.writeFileSync(file,buf)
   console.log('Freebuff: Android DNS and',changes.length,'syscall changes')

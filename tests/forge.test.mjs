@@ -198,3 +198,10 @@ test('Codex proxy default respects settings without writing config',t=>{
   assert.doesNotMatch(options(),/respect_system_proxy/)
   assert.equal(fs.readFileSync(cfg,'utf8'),original)
 })
+
+import {releaseCpu} from '../core/architecture/index.mjs'
+test('native ARM64 and mixed ARM Termux select the same release family', () => {
+  for (const arch of ['arm64','aarch64','arm','armv8l']) assert.equal(releaseCpu(arch),'arm64')
+  for (const arch of ['x86_64','x64']) assert.equal(releaseCpu(arch),'x64')
+  assert.throws(()=>releaseCpu('riscv64'),/No native/)
+})

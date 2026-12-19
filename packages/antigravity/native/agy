@@ -1,0 +1,97 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# agy — Antigravity CLI, native on 32-bit Termux (64-bit ARM kernel, no qemu).
+# Patched arm64 binary + bundled patched glibc 2.31; see ~/agy-native/README.md.
+set -eu
+DIR="$HOME/agy-native"
+BIN="$DIR/work/antigravity"
+BAK="$DIR/work/antigravity.bak"
+PORT="${AGY_PROXY_PORT:-8975}"
+export PREFIX="${PREFIX:-/data/data/com.termux/files/usr}"
+export PATH="$PREFIX/bin:$HOME/bin:$HOME/.local/bin:${PATH:-}"
+export TMPDIR="${TMPDIR:-$PREFIX/tmp}"
+export HTTP_PROXY="http://127.0.0.1:$PORT" HTTPS_PROXY="http://127.0.0.1:$PORT"
+export NO_PROXY="localhost,127.0.0.1"
+if [ -f "$PREFIX/etc/tls/cert.pem" ]; then
+  export SSL_CERT_FILE="$PREFIX/etc/tls/cert.pem"
+  export SSL_CERT_DIR="$PREFIX/etc/tls"
+fi
+command -v termux-open-url >/dev/null 2>&1 && export BROWSER="${BROWSER:-termux-open-url}"
+if ! (exec 3<>/dev/tcp/127.0.0.1/$PORT) 2>/dev/null; then
+  nohup node "$DIR/proxy.mjs" >/dev/null 2>&1 &
+  sleep 0.3
+fi
+
+repatch() {
+  # Re-apply both native patches to $1; failures are tolerated, verify() decides.
+  node "$DIR/patch-syscalls.mjs" "$1" >&2 || true
+  patchelf --set-interpreter "$DIR/lib231p/ld-linux-aarch64.so.1" --set-rpath "$DIR/lib231p" "$1" >&2 || true
+}
+verify() {
+  # A version print alone can miss new blocked syscalls; changelog exercises far more.
+  "$1" --version >/dev/null 2>&1 && timeout 40 "$1" changelog >/dev/null 2>&1
+}
+
+if [ "${1:-}" = "update" ]; then
+  # The updater SIGTERMs the whole process group when it finishes installing, so the
+  # launcher must ignore SIGTERM to survive and re-patch the new binary.
+  trap '' TERM
+  for t in node patchelf md5sum; do
+    command -v "$t" >/dev/null 2>&1 || { echo "agy: $t is missing; cannot update safely" >&2; exit 1; }
+  done
+  OLDV=$("$BIN" --version 2>/dev/null || echo broken)
+  SUM1=$(md5sum "$BIN" 2>/dev/null | cut -d' ' -f1)
+  # Refuse to update without a safety net to restore to.
+  cp "$BIN" "$BAK" || { echo "agy: cannot write backup; aborting update" >&2; exit 1; }
+  rc=0; "$BIN" "$@" || rc=$?
+  SUM2=$(md5sum "$BIN" 2>/dev/null | cut -d' ' -f1 || echo none)
+  attempt=1
+  # Retry flaky mobile downloads; stop on success (md5 change) or a clean exit.
+  while [ $rc -ne 0 ] && [ "$SUM1" != "$SUM2" ] && [ $attempt -lt 3 ]; do
+    attempt=$((attempt+1))
+    echo "agy: update attempt $((attempt-1)) failed; retrying ($attempt/3) in 20s..." >&2
+    sleep 20
+    rc=0; "$BIN" "$@" || rc=$?
+    SUM2=$(md5sum "$BIN" 2>/dev/null | cut -d' ' -f1 || echo none)
+  done
+  if [ "$SUM1" != "$SUM2" ]; then
+    echo "agy: updater replaced the binary ($OLDV -> new); re-applying native patches..." >&2
+    repatch "$BIN"
+  fi
+  if verify "$BIN"; then
+    NEWV=$("$BIN" --version 2>/dev/null)
+    cp "$BIN" "$BAK" 2>/dev/null || true
+    rm -f "$DIR"/work/antigravity.*.old
+    echo "agy: $OLDV -> $NEWV verified, ready (native, patched)" >&2
+  else
+    echo "agy: updated binary failed verification, error output:" >&2
+    "$BIN" --version 2>&1 >&2 || true
+    cp "$BAK" "$BIN"
+    rm -f "$DIR"/work/antigravity.*.old
+    echo "agy: restored $OLDV (last working copy)" >&2
+  fi
+  exit 0
+fi
+
+# Normal run. If a background updater silently swapped the binary, the first exec
+# fails with 126/127 (missing interpreter): re-patch once, verify, or restore.
+"$BIN" "$@" || {
+  rc=$?
+  case $rc in
+    126|127)
+      echo "agy: binary was replaced by an update; re-patching..." >&2
+      repatch "$BIN"
+      if verify "$BIN"; then
+        cp "$BIN" "$BAK" 2>/dev/null || true
+        rm -f "$DIR"/work/antigravity.*.old
+        exec "$BIN" "$@"
+      fi
+      if [ -f "$BAK" ]; then
+        echo "agy: re-patch did not produce a working binary; restoring last working copy" >&2
+        cp "$BAK" "$BIN"
+        exec "$BIN" "$@"
+      fi
+      echo "agy: WARNING: no working binary; ask for a repatch of the new version" >&2
+      ;;
+    *) exit $rc ;;
+  esac
+}

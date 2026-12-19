@@ -1,12 +1,15 @@
 import fs from 'node:fs'
 import {fileURLToPath} from 'node:url'
-import {root,registry,names,mkdir,join,remove,read} from './core/config.mjs'
+import {parseArgs} from './packages/codex/native/install-release.mjs'
+import {latest} from './core/updater/releases.mjs'
+import {codexTarget,x64,root,registry,names,mkdir,join,remove,read} from './core/config.mjs'
 import {linkCommand,unlinkCommand} from './core/installer/commands.mjs'
 import {install} from './core/installer/index.mjs'
 import {heading,row} from './core/installer/ui.mjs'
 import {archKind,probe,supportedPatchelf} from './core/architecture/index.mjs'
 import {metadata,verify,intact} from './core/diagnostics/index.mjs'
 import {activate,stateFor} from './core/recovery/state.mjs'
+import {refreshRg} from './packages/codex/index.mjs'
 import {current,recover} from './core/recovery/index.mjs'
 import {patchId} from './core/updater/version.mjs'
 import {check,due,update} from './core/updater/index.mjs'
@@ -57,19 +60,60 @@ function manage(cmd,name,option) {
   }
   if (cmd==='recover-start') return recover(base,name,install,option)
   if (cmd==='ensure') return recover(base,name,install)
-  install(base,name)
+  install(base,name,name==='codex' && process.env.CODEX_RELEASE && process.env.CODEX_RELEASE!=='latest'?latest(name):undefined)
 }
 
-function main([cmd='list',name,option]) {
+function main([cmd='list',name,...args]) {
+  const [option]=args
+  if (cmd==='revision') {
+    if (!names.includes(name)) throw Error('Unknown package')
+    if (metadata(current(join(root,name),name)).patchId!==patchId(name)) process.exitCode=1
+    return
+  }
+  if (['install','repair','update'].includes(cmd) && names.includes(name)) {
+    const opts=parseArgs(['node','tforge',...args])
+    for (let i=0;i<args.length;i++) {
+      if (['--quiet','--check','--repair'].includes(args[i])) continue
+      if (name==='codex' && ['--release','--target'].includes(args[i]) && args[i+1] && !args[i+1].startsWith('-')) { i++; continue }
+      throw Error('Unsupported or incomplete option '+args[i])
+    }
+    if (name==='codex') {
+      if (opts.target!==codexTarget) throw Error('This environment requires '+codexTarget)
+      process.env.CODEX_RELEASE=opts.release
+    }
+    if (opts.check) {
+      const release=latest(name)
+      let installed,patchOk=false
+      try {
+        const stage=current(join(root,name),name)
+        const m=metadata(stage)
+        installed=m.version
+        patchOk=m.patchId===patchId(name) && intact(stage,name)
+      } catch {}
+      console.log(JSON.stringify({installed:installed||null,latest:release.version,source:new URL(release.url).hostname,
+        upToDate:installed===release.version && patchOk,patchOk}))
+      return
+    }
+    if (opts.quiet) { process.env.TFORGE_QUIET='1'; console.log=()=>{} }
+    if (opts.repair) cmd='repair'
+    if (cmd==='repair' && name==='freebuff') {
+      process.env.FREEBUFF_REPATCH='1'
+      process.env.FREEBUFF_REPAIR='1'
+    }
+  }
   if (cmd==='launch-check') {
     if (!names.includes(name)) throw Error('Unknown package')
     if (!stateFor(join(root,name)).current || !due(name)) return
   }
-  if (cmd==='background' && !due()) return
+  if (cmd==='background' && (!due(name) || (name && (!names.includes(name) || !stateFor(join(root,name)).current)))) return
   if (cmd==='check') return check(name)
   if (cmd==='ensure') {
     if (!names.includes(name)) throw Error('Unknown package')
-    if (intact(current(join(root,name),name),name)) return
+    const stage=current(join(root,name),name)
+    if (name==='codex') {
+      try { refreshRg(stage,metadata(stage)) } catch {}
+    }
+    if (intact(stage,name)) return
   }
   if (cmd==='list') {
     heading('Packages')
@@ -114,11 +158,11 @@ function main([cmd='list',name,option]) {
     if (cmd==='doctor' && !name) {
       console.log('Termux environment · '+archKind(process.arch)+' · uname '+read('uname',['-m']))
       runtime()
-      console.log('Execution test passed · AArch64 binaries can run')
+      console.log('Execution test passed · '+(x64?'x86-64':'AArch64')+' binaries can run')
     } else if (cmd==='launch-check') {
       update(name,'launch')
     } else if (cmd==='update' || cmd==='background') {
-      update(cmd==='background'?'--all':name,cmd)
+      update(name || '--all',cmd)
     } else manage(cmd,name,option)
   } finally { remove(lock) }
 }

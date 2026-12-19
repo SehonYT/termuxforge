@@ -1,4 +1,4 @@
-import {digest,here,join} from '../../core/config.mjs'
+import {fbTarget,digest,here,join} from '../../core/config.mjs'
 import {patchFreebuff} from './patch.mjs'
 import {installLauncher} from './launcher.mjs'
 
@@ -15,7 +15,7 @@ export function command(stage) {
   return [process.execPath,join(stage,'launcher/package/index.js')]
 }
 export function environment() {
-  return {CODEBUFF_BINARY_TARGET:'linux-arm64',FREEBUFF_BINARY_TARGET:'linux-arm64',
+  return {CODEBUFF_BINARY_TARGET:fbTarget,FREEBUFF_BINARY_TARGET:fbTarget,
     CODEBUFF_NO_TERMINAL_WATCHDOG:'1',TF_DNS:join(here,'shared/dns/lookup.mjs'),
-    TFORGE_FB_HOOK:join(here,'packages/freebuff/hook.mjs')}
+    FREEBUFF_NATIVE_HOOK:join(here,'packages/freebuff/bridge.cjs')}
 }

@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {compare,parseRelease,selectRelease} from '../core/updater/releases.mjs'
-import {registry} from '../core/config.mjs'
+import {codexTarget,fbTarget,registry} from '../core/config.mjs'
 
-test('ARM64 release feeds reproduce the catalog checksums',()=>{
+test('Selected release feeds reproduce the catalog checksums',()=>{
   const {codex,agy,freebuff,opencode,launcher}=registry
   const npm=(name,entry)=>({name,version:entry.version,dist:{
     tarball:entry.url,integrity:'sha512-'+Buffer.from(entry.hash,'hex').toString('base64')}})
@@ -12,7 +12,7 @@ test('ARM64 release feeds reproduce the catalog checksums',()=>{
       digest:'sha256:'+codex.hash,browser_download_url:codex.url}]},
     agy:{...agy,sha512:agy.hash},
     opencode:npm('@opencode/cli-linux-arm64',opencode),
-    freebuff:{...npm('freebuff',launcher),binaryChecksums:{'linux-arm64':freebuff.hash}}
+    freebuff:{...npm('freebuff',launcher),binaryChecksums:{[fbTarget]:freebuff.hash}}
   }
   for (const [name,data] of Object.entries(feeds))
     assert.deepEqual(parseRelease(name,data),selectRelease(name))

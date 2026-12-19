@@ -12,6 +12,7 @@ export function intact(stage,name) {
     const m=metadata(stage)
     if (m.binary!==registry[name].binary || !m.files) return false
     fs.accessSync(join(stage,m.binary),fs.constants.X_OK)
+    if (digest(join(stage,m.binary))!==m.sha256) return false
     if (name!=='codex') {
       fs.accessSync(m.lib.loader,fs.constants.X_OK)
       for (const item of m.lib.members) {
@@ -40,6 +41,7 @@ export function verify(stage,name) {
   for (const [item,record] of Object.entries(m.libraries||{}))
     if (digest(join(m.lib.dir,item))!==record.sha256) throw Error('Changed library: '+item)
   const pkg=packages[name]
+  pkg.verifyHelpers?.(stage,m.version)
   const [exe,...prefix]=m.files && pkg.command ? pkg.command(stage) : [file]
   const env={...process.env,...pkg.environment?.()}
   for (const args of [['--version'],['--help'],...pkg.checks]) {

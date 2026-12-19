@@ -26,7 +26,7 @@ for tool in agy opencode codex freebuff; do
     mkdir -p "$stage"
     binary=$(node -p "require('./registry.json').$tool.binary")
     mkdir -p "$stage/$(dirname "$binary")"
-    printf '{"binary":"%s"}' "$binary" > "$stage/manifest.json"
+    printf '{"binary":"%s","files":{}}' "$binary" > "$stage/manifest.json"
     if [[ $tool == freebuff ]]; then
       mkdir -p "$stage/launcher/package"
       cat > "$stage/launcher/package/index.js" <<'JS'
@@ -50,19 +50,21 @@ SCRIPT
     fi
   done
   echo '{"current":"build-bad","previous":"build-good"}' > "$base/state.json"
+  if [[ $tool == agy ]]; then
+    # An ordinary user command returning 127 must not be executed twice.
+    : > "$HOME/calls"
+    rc=0
+    HEALTHY=1 STATUS=127 bash tforge agy once 2>"$tmp/messages" || rc=$?
+    test "$rc" = 127
+    printf 'once\n' | cmp - "$HOME/calls"
+  fi
   export STATUS=127
   [[ $tool != codex ]] || STATUS=159
   : > "$HOME/calls"
   bash tforge "$tool" "one two" 2> "$tmp/messages" || { cat "$tmp/messages"; exit 1; }
   printf 'one two\none two\n' | cmp - "$HOME/calls"
   grep -q '"current":"build-good"' "$base/state.json"
+  test ! -d "$base/build-bad"
+  test -f "$base/$(node -p "require('$base/state.json').previous")/manifest.json"
   echo "$tool recovery passed"
 done
-# An ordinary user command returning 127 must not be executed twice.
-echo '{"current":"build-bad","previous":"build-good"}' > "$TFORGE_HOME/agy/state.json"
-rm "$TFORGE_HOME/agy/build-bad/failed"
-: > "$HOME/calls"
-rc=0
-HEALTHY=1 STATUS=127 bash tforge agy once 2>"$tmp/messages" || rc=$?
-test "$rc" = 127
-printf 'once\n' | cmp - "$HOME/calls"
